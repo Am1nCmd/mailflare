@@ -65,7 +65,7 @@ export const DEFAULT_PLUGINS = Object.fromEntries([
 	"app-booking", "app-calendar", "app-calls", "app-contacts", "app-drive", "app-email", "app-launcher", "calls-cloudflare", "calls-jitsi", "email-client",
 	"db-d1", "db-libsql", "db-mysql", "db-neon", "db-pglite", "db-planetscale", "db-postgres", "db-postgres-js",
 	"email-cloudflare", "email-imap", "email-notes", "email-resend", "email-ses", "email-smtp", "email-unified-inbox", "storage-r2",
-].map((id) => [id, "1.0.0"]).concat([["email-tracking", "1.0.1"]]));
+].map((id) => [id, "1.0.0"]).concat([["email-tracking", "1.0.1"], ["storage-s3", "0.1.0"]]));
 
 /**
  * Plugins that changed their id before plugins carried `mailflare.oldNames`: a list written then still names the old
@@ -121,21 +121,31 @@ export function parseListFile(text, organization = PLUGIN_ORGANIZATION) {
 	return { plugins: entries.map((entry) => entry.id), entries, ...entry };
 }
 
-export class PluginVersionMismatch extends Error {
-	constructor(entry, checkout) {
-		super(`mailflare.config.json asks for ${entry.id} ${entry.version}, but your checkout in packages/plugin-${entry.id} is ${checkout}; set it to "${checkout}", or check out ${entry.version} there`);
-		this.entry = entry;
-		this.checkout = checkout;
-	}
+/** Development folders (`checkouts`: id to version and folder name) that differ from what the list names, as readable problems. */
+export function checkoutMismatches(entries, checkouts) {
+	return entries.flatMap((entry) => {
+		const checkout = checkouts.get(entry.id);
+		if (!checkout) return [];
+		if (entry.owner) return [`mailflare.config.json takes ${entry.id} from ${entry.repo}, but extensions/${checkout.name} is your own checkout; list it as "${entry.id}"`];
+		if (entry.version && checkout.version !== entry.version) return [`mailflare.config.json asks for ${entry.id} ${entry.version}, but your checkout in extensions/${checkout.name} is ${checkout.version}`];
+		return [];
+	});
+}
+
+/** One line for each development folder older than the newest version any of `lists` names. */
+export function outdatedCheckouts(checkouts, lists) {
+	return [...checkouts].flatMap(([id, { version, name }]) => {
+		const newest = lists.flat().filter((entry) => entry.id === id && entry.version).map((entry) => entry.version).sort(compare).at(-1);
+		return newest && compare(version, newest) < 0 ? [`extensions/${name} is ${version}, but ${newest} is out; run "npm run plugins:update"`] : [];
+	});
 }
 
 /**
  * Which plugins the build downloads: the ones the list names (each at its listed version), the whole starter set, and
  * `required` ids the environment cannot do without. The list decides what is BUILT, not what is downloaded: the
  * catalog must keep knowing the starter plugins so that their tables stay known to backups and "Remove data" after
- * they are taken out of the list. A plugin that is your own checkout in `packages/` (`local`: ids to versions) is
- * not downloaded, so the list must name it at the checkout's version and without an owner: two copies of one plugin
- * cannot be installed side by side.
+ * they are taken out of the list. A plugin that is your own checkout in `extensions/` (`local`, a map by id) is
+ * not downloaded: the checkout is used, whatever version the list names.
  */
 export function pluginDownloads(entries, local, defaults = DEFAULT_PLUGINS, organization = PLUGIN_ORGANIZATION, required = []) {
 	const downloads = {};
@@ -144,17 +154,18 @@ export function pluginDownloads(entries, local, defaults = DEFAULT_PLUGINS, orga
 	const extra = required.filter((id) => !named.has(id) && !(id in defaults) && defaults[id]).map((id) => listEntry(id, defaults[id], organization));
 	const listed = [...entries, ...starter, ...extra];
 	for (const entry of listed) {
-		const checkout = local.get(entry.id);
-		if (checkout !== undefined) {
-			if (entry.owner) throw new Error(`mailflare.config.json takes ${entry.id} from ${entry.repo}, but packages/plugin-${entry.id} is your own checkout; list it as "${entry.id}"`);
-			if (entry.version && checkout !== entry.version) throw new PluginVersionMismatch(entry, checkout);
-			continue;
-		}
+		if (local.has(entry.id)) continue;
 		const version = entry.version ?? defaults[entry.id];
 		if (version) downloads[entry.id] = { repo: entry.repo ?? officialRepository(entry.id, organization), version };
 	}
 	return downloads;
 }
+
+/**
+ * Built into every installation whatever its list says: S3 and Backblaze storage used to be part of Mailflare, their
+ * variables are usually set only at run time, and a build without them would silently store mail in R2.
+ */
+export const ALWAYS_BUILT = ["storage-s3"];
 
 /**
  * Plugin ids the build environment needs besides the list, found without loading any code: `db-d1` unless a database
@@ -163,7 +174,7 @@ export function pluginDownloads(entries, local, defaults = DEFAULT_PLUGINS, orga
  */
 export function requiredDownloads(env) {
 	const external = !!(env.DATABASE_URL?.trim() || env.DATABASE_DRIVER?.trim());
-	return [...(external ? [] : ["db-d1"]), ...[storageRequired(env)].filter(Boolean)];
+	return [...(external ? [] : ["db-d1"]), ...ALWAYS_BUILT, ...[storageRequired(env)].filter(Boolean)];
 }
 
 /** What a build needs that its catalog lacks, as readable problems (empty when nothing is missing). `needed` are plugin ids. */
@@ -545,25 +556,29 @@ export function buildDatabaseDriver(env, resolve) {
 
 /**
  * The storage connector the build cannot do without: `storage-r2` for a Worker build, unless another storage is
- * named at build time (secrets are usually only set at runtime, so MAILFLARE_STORAGE says so; `r2` itself needs it). The self-hosted
+ * named at build time (secrets are usually only set at runtime, so COWORKINC_STORAGE says so; `r2` itself needs it). The self-hosted
  * and Vercel builds bring their own bucket and need no connector.
  */
 export function storageRequired(env) {
 	if (env.MAILFLARE_RUNTIME === "node" || env.MAILFLARE_RUNTIME === "vercel" || env.VERCEL) return null;
-	const named = env.MAILFLARE_STORAGE?.trim().toLowerCase();
+	const named = (env.COWORKINC_STORAGE?.trim() || env.MAILFLARE_STORAGE?.trim())?.toLowerCase();
 	// A named storage is the only one used. R2 needs its connector; every other name is served by something else
 	// (B2, S3, or a storage plugin in the build, which fails at start-up when it is missing).
 	if (named) return named === "r2" ? "storage-r2" : null;
-	if (env.B2_BUCKET || env.S3_BUCKET) return null;
+	if (env.B2_BUCKET || env.COWORKINC_S3_BUCKET || env.MAILFLARE_S3_BUCKET || env.S3_BUCKET) return null;
 	return "storage-r2";
 }
 
-/** Every plugin the list names with a version must be present at exactly that version (shipped, or put there by the fetch step). */
-export function validateListVersions(catalog, entries) {
+/**
+ * Every plugin the list names with a version must be present at exactly that version (put there by the fetch step).
+ * With `checkoutsWin`, a development folder (`checkout`) may be at any version.
+ */
+export function validateListVersions(catalog, entries, { checkoutsWin = false } = {}) {
 	for (const entry of entries ?? []) {
 		if (!entry.version) continue;
 		const found = catalog.find((plugin) => plugin.id === entry.id);
 		if (!found) throw new Error(`mailflare.config.json asks for ${entry.id} ${entry.version} (${entry.repo}), but it was not downloaded; run "node scripts/fetch-plugins.mjs"`);
+		if (checkoutsWin && found.checkout) continue;
 		if (found.version !== entry.version) throw new Error(`mailflare.config.json asks for ${entry.id} ${entry.version}, but this build has ${entry.id} ${found.version}`);
 	}
 }

@@ -26,5 +26,15 @@ jobs:
       - run: npm run db:bundle
       - run: npm run lint
       - run: npx tsc --noEmit
-      - run: node --test tests/*.test.mjs packages/*/tests/*.test.mjs
+      # Tests of released plugins name their own files as extensions/plugin-<id>, so the links become plain
+      # folders for them. The build below gives the folders their versioned names back.
+      - run: |
+          for link in extensions/plugin-*; do
+            if [ -L "$link" ]; then
+              folder="extensions/$(readlink "$link")"
+              rm "$link"
+              mv "$folder" "$link"
+            fi
+          done
+      - run: node --test tests/*.test.mjs extensions/*/tests/*.test.mjs
       - run: npm run build

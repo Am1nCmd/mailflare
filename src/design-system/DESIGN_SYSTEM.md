@@ -168,7 +168,7 @@ Hover and focus hint.
 ```
 
 ### Badge
-Small status label. `variant`: `success` \| `warning` \| `default` \| `secondary` \| `outline`.
+Small status label. `variant`: `success` \| `warning` \| `orange` \| `default` \| `secondary` \| `outline`.
 
 ```tsx
 <Badge variant="outline" className="gap-1">{label}</Badge>
@@ -218,7 +218,7 @@ White rounded container.
 ```
 
 ### PageHeader
-Page `h1`, description and actions, with `mt-6 mb-8` built in. Props: `title`, `description`, `actions`, `primaryAction`, `className`. Put the page's one main button (with any menu that belongs to it) in `primaryAction`: it sits level with the header at the top bar's right edge when there is room (and stays at the top while the page scrolls), else floats at the bottom of the content. Other links go in `actions`; never wrap the header.
+Page `h1`, description and actions, with `mt-6 mb-8` built in. Props: `title`, `description`, `actions`, `primaryAction`, `className`. Put the page's one main button (with any menu that belongs to it) in `primaryAction`: when the page area is at least 60rem wide it sits at the top right (and stays there while the page scrolls), else it sticks to the bottom right of the content column. Other links go in `actions`; never wrap the header.
 
 ```tsx
 <PageHeader title={t("activity.title")} description={t("activity.description")} />

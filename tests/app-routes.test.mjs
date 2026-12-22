@@ -16,10 +16,10 @@ await build({
 			export { applyMigrations } from "./server/runtime/migrate.ts";
 			export { createSession } from "./src/lib/auth/session.ts";
 			export * as appsRoute from "./src/app/api/apps/route.ts";
-			export * as calendarRoute from "./packages/plugin-app-calendar/src/routes/calendar/events/route.ts";
-			export * as bookingRoute from "./packages/plugin-app-booking/src/routes/booking/route.ts";
-			export * as driveRoute from "./packages/plugin-app-drive/src/routes/drive/items/route.ts";
-			export * as contactsRoute from "./packages/plugin-app-contacts/src/routes/contacts.ts";
+			export * as calendarRoute from "./extensions/plugin-app-calendar/src/routes/calendar/events/route.ts";
+			export * as bookingRoute from "./extensions/plugin-app-booking/src/routes/booking/route.ts";
+			export * as driveRoute from "./extensions/plugin-app-drive/src/routes/drive/items/route.ts";
+			export * as contactsRoute from "./extensions/plugin-app-contacts/src/routes/contacts.ts";
 			export * as pluginsRoute from "./src/app/api/plugins/route.ts";
 			export { changePlugin } from "./src/lib/plugins/admin.ts";
 			export { getSystemOverview } from "./src/lib/system/overview.ts";

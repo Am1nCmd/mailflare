@@ -15,7 +15,7 @@ import {
   Bot,
   ShieldCheck,
   ShieldAlert,
-  Server,
+  Puzzle,
 } from "@/components/icons";
 import { cn } from "@/lib/utils";
 import { matchesAdminSearch } from "./admin-search-utils";
@@ -65,7 +65,7 @@ const sections: { id?: string; labelKey?: TranslationKey; links: AdminNavLink[] 
       { href: "/accounts", labelKey: "admin.nav.accounts", icon: Users },
       { href: "/agent", labelKey: "admin.nav.agent", icon: Bot, permission: "primary" },
       { href: "/api-keys", labelKey: "admin.nav.apiKeys", icon: KeyRound, permission: "primary" },
-      { href: "/updates", labelKey: "admin.nav.system", icon: Server, permission: "primary" },
+      { href: "/updates", labelKey: "admin.nav.system", icon: Puzzle, permission: "primary" },
       { href: "/activity", labelKey: "admin.nav.activity", icon: Activity, permission: "primary" },
       { href: "/backups", labelKey: "admin.nav.backups", icon: DatabaseBackup, permission: "primary" },
     ],

@@ -1,50 +1,50 @@
 #!/usr/bin/env node
 /**
  * Downloads the plugins `mailflare.config.json` names (the starter set when it names none), each at its exact version, into
- * `packages/plugin-<id>` (gitignored). `<id>` comes from the main organization's `plugin-<id>`, `owner/name` from that
- * GitHub account. Run before the resolver. A mismatched pin can be resolved interactively.
+ * `extensions/plugin-<id>@<version>` (gitignored), with the link `extensions/plugin-<id>` pointing to the one in use. `<id>`
+ * comes from the main organization's `plugin-<id>`, `owner/name` from that GitHub account. Run before the resolver.
+ * A Git checkout in `extensions/plugin-<id>` is a development folder: it is used as it is, whatever version the list
+ * names, except in CI, where a difference stops the build.
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, lstatSync, readdirSync, readFileSync, renameSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { fetchPinnedPlugins, linkPlugins } from "./fetch-plugins-utils.mjs";
-import { planPluginDownloads, savePluginPinChoices } from "./plugin-version-prompt-utils.mjs";
-import { parseListFile, requiredDownloads } from "./resolve-plugins-utils.mjs";
+import { pluginFolders } from "./plugin-dirs.mjs";
+import { checkoutMismatches, outdatedCheckouts, parseListFile, pluginDownloads, requiredDownloads } from "./resolve-plugins-utils.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const listPath = join(root, "mailflare.config.json");
+const extensionsDir = join(root, "extensions");
+// The folder was called packages/: it is renamed, so development folders are kept.
+const oldDir = join(root, "packages");
+if (!existsSync(extensionsDir) && lstatSync(oldDir, { throwIfNoEntry: false })?.isDirectory() && readdirSync(oldDir).some((name) => name.startsWith("plugin-"))) {
+	renameSync(oldDir, extensionsDir);
+	console.log("Renamed packages/ to extensions/, where plugins live now.");
+}
 let entries = [];
-let configText;
 if (existsSync(listPath)) {
 	try {
-		const text = readFileSync(listPath, "utf8");
-		entries = parseListFile(text).entries;
-		configText = text;
+		entries = parseListFile(readFileSync(listPath, "utf8")).entries;
 	} catch (error) {
 		console.warn(`mailflare.config.json is unreadable, downloading no plugins: ${error.message}`);
 	}
 }
-const packagesDir = join(root, "packages");
-const checkouts = new Map();
-for (const directory of existsSync(packagesDir) ? readdirSync(packagesDir) : []) {
-	const manifest = join(packagesDir, directory, "package.json");
-	if (!existsSync(manifest) || !existsSync(join(packagesDir, directory, ".git"))) continue;
-	const pkg = JSON.parse(readFileSync(manifest, "utf8"));
-	if (pkg.mailflare?.id) checkouts.set(pkg.mailflare.id, { directory, version: pkg.version });
-}
-let plan;
-try {
-	plan = await planPluginDownloads({ entries, checkouts, configText, required: requiredDownloads(process.env) });
-	if (plan.configText !== configText || plan.checkoutOverrides.size) savePluginPinChoices(listPath, configText, plan.configText);
-} catch (error) {
-	console.error(error.message);
+const checkouts = new Map(pluginFolders(root).filter(({ checkout, manifest }) => checkout && manifest.mailflare?.id).map(({ manifest, name }) => [manifest.mailflare.id, { version: manifest.version, name }]));
+const mismatches = checkoutMismatches(entries, checkouts);
+if (mismatches.length && process.env.CI) {
+	console.error(mismatches.join("\n"));
 	process.exit(1);
 }
-const { pins, checkoutOverrides } = plan;
+if (checkouts.size) {
+	console.log(`Using your development folders for: ${[...checkouts].map(([id, { version }]) => `${id} ${version}`).join(", ")}`);
+	for (const line of outdatedCheckouts(checkouts, [entries, committedEntries()])) console.warn(line);
+}
+const pins = pluginDownloads(entries, checkouts, undefined, undefined, requiredDownloads(process.env));
 let changed;
 try {
-	changed = fetchPinnedPlugins({ root, pins, checkoutOverrides });
+	changed = fetchPinnedPlugins({ root, pins });
 } catch (error) {
 	// The source is down, or the release is not there: the build stops rather than going on without the plugin.
 	const wanted = Object.entries(pins).map(([id, pin]) => `${id} ${pin.version} (${pin.repo})`).join(", ");
@@ -55,7 +55,7 @@ for (const [what, ids] of Object.entries(changed)) if (ids.length) console.log(`
 // Plugins' npm dependencies: the default ones are in Mailflare's own package.json, so `npm ci` installed them; anything
 // else is installed here. `--no-save` keeps package.json and the lock file.
 const missing = Object.keys(pins).flatMap((id) => {
-	const manifest = join(packagesDir, `plugin-${id}`, "package.json");
+	const manifest = join(extensionsDir, `plugin-${id}`, "package.json");
 	if (!existsSync(manifest)) return [];
 	return Object.entries(JSON.parse(readFileSync(manifest, "utf8")).dependencies ?? {}).filter(([name]) => !name.startsWith("@mailflare/") && !existsSync(join(root, "node_modules", name))).map(([name, range]) => `${name}@${range}`);
 });
@@ -65,3 +65,12 @@ if (missing.length) {
 }
 // After the install, which removes links it does not know about.
 linkPlugins(root);
+
+/** The list as last committed: it brings the newest official versions, while the file itself is the installation's own copy. */
+function committedEntries() {
+	try {
+		return parseListFile(execFileSync("git", ["show", "HEAD:mailflare.config.json"], { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] })).entries;
+	} catch {
+		return [];
+	}
+}

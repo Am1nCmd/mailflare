@@ -42,7 +42,7 @@ export type CatalogPlugin = {
 	driver?: string;
 	/** The provider id of a mail connector plugin (the value a domain stores). */
 	provider?: string;
-	/** Directory under `packages/`, for reading the same package upstream. */
+	/** Directory under `extensions/`, for reading the same package upstream. */
 	package?: string;
 	/** Only for `kind: "app"`. */
 	app?: AppEntry;

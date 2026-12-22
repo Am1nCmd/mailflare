@@ -71,9 +71,9 @@ Mailflare's own apps keep small files in `src/app` that open their screens; they
 
 None of these needs a change to Mailflare. The plugin is listed in `mailflare.config.json` like any other and found by what it exports.
 
-- **Mail service.** `kind: "provider"`, `sends: true`, and `exports` has `"./mail"` with `defineMailConnector` from `@mailflare/plugin-sdk/mail`. The provider id is the plugin id without `email-`, or `mailflare.provider`. Domains save that id as their sending or receiving provider. The connector sets its name, `check`, `setup`, `send` and the `inbound` and `events` routes; settings are environment variables. Example: `packages/plugin-email-smtp`.
-- **Database.** `kind: "database"`, `mailflare.driver` and `exports` `"./driver"` with `defineDatabaseDriver`. Besides `load` (the library) it gives `open(options, library)`, which returns a `SqlExecutor`: run one statement with its parameters and return rows. Selected with `DATABASE_DRIVER`. Check it with `npm run db:smoke -- <DATABASE_URL> <driver>`. Example: `packages/plugin-db-neon`.
-- **File storage.** `exports` `"./platform"` with `defineStorageConnector`: `id`, `name`, `open(env)` returning a bucket (`get`, `head`, `put`, `delete`, `list`, multipart; `src/lib/storage/b2-bucket.ts` shows the shape) and optionally `configured(env)`. Selected with `MAILFLARE_STORAGE=<id>`. Example: `packages/plugin-storage-r2`.
+- **Mail service.** `kind: "provider"`, `sends: true`, and `exports` has `"./mail"` with `defineMailConnector` from `@mailflare/plugin-sdk/mail`. The provider id is the plugin id without `email-`, or `mailflare.provider`. Domains save that id as their sending or receiving provider. The connector sets its name, `check`, `setup`, `send` and the `inbound` and `events` routes; settings are environment variables. Example: `extensions/plugin-email-smtp`.
+- **Database.** `kind: "database"`, `mailflare.driver` and `exports` `"./driver"` with `defineDatabaseDriver`. Besides `load` (the library) it gives `open(options, library)`, which returns a `SqlExecutor`: run one statement with its parameters and return rows. Selected with `DATABASE_DRIVER`. Check it with `npm run db:smoke -- <DATABASE_URL> <driver>`. Example: `extensions/plugin-db-neon`.
+- **File storage.** `exports` `"./platform"` with `defineStorageConnector`: `id`, `name`, `open(env)` returning a bucket (`get`, `head`, `put`, `delete`, `list`, multipart; `src/lib/storage/b2-bucket.ts` shows the shape) and optionally `configured(env)`. Selected with `COWORKINC_STORAGE=<id>`. Example: `extensions/plugin-storage-r2`.
 
 ## Publish a release
 
@@ -100,17 +100,24 @@ None of these needs a change to Mailflare. The plugin is listed in `mailflare.co
 - Versions are exact (`1.2.0`), never a range or `latest`.
 - An empty list (`{}`) or no file builds the starter set: the official plugins at the default version of this Mailflare release (`DEFAULT_PLUGINS` in `scripts/resolve-plugins-utils.mjs`). That set is only a starting point; once a list names plugins, the list is final.
 
-The build runs `node scripts/fetch-plugins.mjs`, which downloads the plugins the list names plus the whole starter set (so a backup of any starter app can always be read), and the plugins the environment needs: it clones tag `v<version>` into `packages/plugin-<id>` (gitignored). A folder whose `package.json` already has that version (and repository) is left as it is. Replacing a folder with `.git` requires confirmation. If the source cannot be reached or the release is not there, the build stops.
+The build runs `node scripts/fetch-plugins.mjs`, which downloads the plugins the list names plus the whole starter set (so a backup of any starter app can always be read), and the plugins the environment needs: it clones tag `v<version>` into `extensions/plugin-<id>@<version>` (gitignored), so several versions can lie side by side, and points the link `extensions/plugin-<id>` to the one in use. A folder whose `package.json` already has that version (and repository) is left as it is. A folder with `.git` is never touched. If the source cannot be reached or the release is not there, the build stops.
 
-The list decides what is built, not what is downloaded: a starter plugin the list leaves out is downloaded but not built. A plugin that is not in the starter set and owns tables can only be removed together with its data, because Mailflare could not find that data afterwards. Besides the list, the build adds what its environment cannot do without: `db-d1` unless `DATABASE_URL` or `DATABASE_DRIVER` names a database, and the storage plugin `MAILFLARE_STORAGE` or the storage variables name (`storage-r2` on Workers). A connector for a database you name is not guessed: if it is not in the list, the build stops and says which plugin to add (for example `db-postgres`). A plugin that `requires` another one that the list lacks stops the build the same way. `npm run db:bundle` does the download, and the dev, build and test commands run it first.
+The list decides what is built, not what is downloaded: a starter plugin the list leaves out is downloaded but not built. A plugin that is not in the starter set and owns tables can only be removed together with its data, because Mailflare could not find that data afterwards. Besides the list, the build adds what its environment cannot do without: `db-d1` unless `DATABASE_URL` or `DATABASE_DRIVER` names a database, and the storage plugin `COWORKINC_STORAGE` or the storage variables name (`storage-r2` on Workers). A connector for a database you name is not guessed: if it is not in the list, the build stops and says which plugin to add (for example `db-postgres`). A plugin that `requires` another one that the list lacks stops the build the same way. `npm run db:bundle` does the download, and the dev, build and test commands run it first.
 
 ## Change a plugin
 
-Clone its repository into `packages/plugin-<id>` and list the plugin without an owner. If the pinned version differs from the checkout during an interactive dev or deploy run, use ↑/↓ to choose. **Do nothing** is the default and stops the run. Choosing the installed version updates the pin in `mailflare.config.json`. Choosing the config version asks for confirmation, downloads the pinned release, and prints where the old checkout was backed up. In CI or without a terminal, a mismatch stops the build with both versions named. Commit and publish your release from the checkout.
+Clone its repository into `extensions/plugin-<id>`, without a version in the name. If a link of that name is there, remove the link first (`rm extensions/plugin-<id>`). Do not edit a folder with a version in its name: those are downloads.
+
+- The build uses your folder, whatever version `mailflare.config.json` names, and prints which plugins came from your folders. This includes a deploy from your computer.
+- When your folder is older than the version Mailflare lists, the build warns you. `npm run plugins:update` runs `git pull` in all your plugin folders and skips those with uncommitted changes.
+- In CI, a folder that differs from the list stops the build with both versions named.
+- To go back to the downloaded release, move your folder out of `extensions/`.
+
+Commit and publish your release from your folder.
 
 ### Docker
 
-`docker build` downloads the listed plugins itself, so the list file is all you change. The image build installs `git`, downloads the plugins into `packages/`, installs whatever they need, and ships `packages/` in the final image. `packages/` on your computer is not copied into the image (`.dockerignore`): the image always follows the list, so local changes to a plugin are not in it. If a build cannot reach GitHub, point it at a mirror that holds `<owner>/<repository>.git`:
+`docker build` downloads the listed plugins itself, so the list file is all you change. The image build installs `git`, downloads the plugins into `extensions/`, installs whatever they need, and ships `extensions/` in the final image. `extensions/` on your computer is not copied into the image (`.dockerignore`): the image always follows the list, so local changes to a plugin are not in it. If a build cannot reach GitHub, point it at a mirror that holds `<owner>/<repository>.git`:
 
 ```bash
 docker build --build-arg MAILFLARE_PLUGIN_REPOSITORY_BASE=https://git.example.com .

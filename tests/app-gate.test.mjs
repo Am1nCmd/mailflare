@@ -101,8 +101,8 @@ test("core reaches an app's code only through the generated registry, and a thin
 	for (const file of walk(join(root, "src")).filter((path) => /\.(ts|tsx)$/.test(path) && !path.includes(`${join("src", "plugins")}${"/"}generated`))) {
 		assert.doesNotMatch(readFileSync(file, "utf8"), /["']@mailflare\/plugin-app-[a-z-]+(\/[a-z]+)?["']/, `${file} imports an app package`);
 	}
-	for (const directory of readdirSync(join(root, "packages")).filter((name) => name.startsWith("plugin-app-"))) {
-		const routes = join(root, "packages", directory, "src", "routes.ts");
+	for (const directory of readdirSync(join(root, "extensions")).filter((name) => name.startsWith("plugin-app-") && !name.includes("@"))) {
+		const routes = join(root, "extensions", directory, "src", "routes.ts");
 		if (!existsSync(routes)) continue;
 		for (const [, key] of readFileSync(routes, "utf8").matchAll(/^\t"?([^":]+)"?: r\d+,|^\t([a-zA-Z]+),$/gm)) {
 			if (!key) continue;
