@@ -75,6 +75,7 @@ import {
 	FunnelSimpleIcon,
 	GearIcon,
 	GlobeIcon,
+	HouseIcon,
 	HardDriveIcon,
 	HardDrivesIcon,
 	ImageIcon,
@@ -244,6 +245,7 @@ export const Copy = createIcon(CopyIcon, "Copy");
 export const CornerDownLeft = createIcon(ArrowElbowDownLeftIcon, "CornerDownLeft");
 export const CornerDownRight = createIcon(ArrowElbowDownRightIcon, "CornerDownRight");
 export const Database = createIcon(DatabaseIcon, "Database");
+export const Home = createIcon(HouseIcon, "Home");
 export const DatabaseBackup = createIcon(FileSqlIcon, "DatabaseBackup");
 export const Download = createIcon(DownloadSimpleIcon, "Download");
 export const ExternalLink = createIcon(ArrowSquareOutIcon, "ExternalLink");

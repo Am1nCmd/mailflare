@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useLanguage } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
 import type { SesSendingView } from "@/lib/aws/ses-sending-types";
-import DnsRecordTable from "./DnsRecordTable";
+import { usePublishDnsRecords } from "./dns-records-context";
 import ProviderSetupGate from "./ProviderSetupGate";
 import { awsSeed, sesSendingSeed } from "./setup-seed-utils";
 import { useRememberSetup, useSetupSnapshot } from "./setup-snapshot-context";
@@ -14,7 +14,7 @@ import { StatusRow } from "./status-row";
 
 type SesResponse = { credentials?: boolean; ses?: SesSendingView | null; error?: string };
 
-export default function SesSendingConfig({ domainId, hostname, onStatus }: { domainId: string; hostname: string; onStatus?: (status: string | null) => void }) {
+export default function SesSendingConfig({ domainId, onStatus }: { domainId: string; onStatus?: (status: string | null) => void }) {
 	const { t } = useLanguage();
 	const saved = useSetupSnapshot();
 	const [seed] = useState(() => sesSendingSeed(saved));
@@ -31,6 +31,7 @@ export default function SesSendingConfig({ domainId, hostname, onStatus }: { dom
 	const [notice, setNotice] = useState("");
 
 	useRememberSetup("ses-sending-view", view);
+	usePublishDnsRecords("ses", view?.registered ? view.records.map((record) => ({ ...record, status: view.verified ? "verified" : "pending" })) : []);
 
 	useEffect(() => {
 		let active = true;
@@ -84,23 +85,18 @@ export default function SesSendingConfig({ domainId, hostname, onStatus }: { dom
 		<ProviderSetupGate ready={settled && credentialsLoaded}>
 			<AwsCredentialsPanel domainId={domainId} need="sending" onLoaded={onCredentialsLoaded} onChanged={onCredentials} />
 			{credentials && (
-				<ul className="space-y-2">
+				<ul className="space-y-2 border-t border-line pt-3">
 					<StatusRow
 						ok={!!view?.verified}
 						title={t("resend.domain")}
-						hint={t("ses.domainHint")}
 						action={view?.verified ? (
 							<Button size="sm" variant="outline" className="bg-white" disabled={busy !== null} onClick={() => void sendTest()}>{busy === "test" ? t("resend.sending") : t("resend.sendTest")}</Button>
-						) : buttonLabel && !loading ? (
-							<Button size="sm" variant="outline" className="bg-white" disabled={busy !== null} onClick={() => void domainAction(view?.registered && (!view.dnsManaged || view.missingDns === 0) ? "verify" : "setup")}>
-								{busy === "verify" ? t("domains.checking") : busy === "setup" ? t("domains.working") : buttonLabel}
-							</Button>
 						) : undefined}
 					>
 						{label}
 					</StatusRow>
 					{view?.productionAccess === false && (
-						<StatusRow ok={false} title={t("aws.sandbox")} hint={t("ses.sandboxHint")}>
+						<StatusRow ok={false} title={t("aws.sandbox")}>
 							{t("ses.sandboxDetail")}
 						</StatusRow>
 					)}
@@ -108,8 +104,12 @@ export default function SesSendingConfig({ domainId, hostname, onStatus }: { dom
 			)}
 			{view && view.registered && !view.verified && !view.dnsManaged && <p className="text-xs text-neutral-500">{t("ses.addCnames")}</p>}
 			{view && view.registered && !view.verified && view.dnsManaged && view.missingDns === 0 && <p className="text-xs text-neutral-500">{t("resend.propagate")}</p>}
-			{view && view.registered && !view.verified && view.records.length > 0 && (
-				<DnsRecordTable hostname={hostname} records={view.records} />
+			{credentials && !view?.verified && buttonLabel && !loading && (
+				<div className="flex justify-end">
+					<Button size="sm" disabled={busy !== null} onClick={() => void domainAction(view?.registered && (!view.dnsManaged || view.missingDns === 0) ? "verify" : "setup")}>
+						{busy === "verify" ? t("domains.checking") : busy === "setup" ? t("domains.working") : buttonLabel}
+					</Button>
+				</div>
 			)}
 			{notice && <p role="status" className="text-xs text-green-700">{notice}</p>}
 			{error && <p role="alert" className="text-xs text-red-600">{error}</p>}

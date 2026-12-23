@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useLanguage } from "@/components/language-provider";
-import { Button, confirmDestructive } from "@/design-system";
+import { Trash2 } from "@/components/icons";
+import { confirmDestructive, IconButton } from "@/design-system";
 import { postJson, requestJson } from "./api";
 import CredentialRow from "./CredentialRow";
 import { useSetupSnapshot } from "./setup-snapshot-context";
@@ -74,7 +75,9 @@ export default function ResendKeyRow({ configured, onChanged, onError, onLoaded 
 				onChange={setApiKey}
 				onSave={() => void save()}
 				extra={configured && !fromEnvironment ? (
-					<Button size="sm" variant="outline" className="bg-white" disabled={busy} onClick={() => void remove()}>{t("resend.remove")}</Button>
+					<IconButton aria-label={t("resend.remove")} title={t("resend.remove")} disabled={busy} onClick={() => void remove()}>
+						<Trash2 className="h-3.5 w-3.5" />
+					</IconButton>
 				) : undefined}
 			/>
 			{configured === false && <li className="list-none px-1 text-xs text-neutral-500">{t("resend.keyInstructions")}</li>}

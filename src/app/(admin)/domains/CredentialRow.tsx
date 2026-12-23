@@ -1,9 +1,8 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { Check } from "@/components/icons";
+import { Check, Pencil } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { IconButton } from "@/design-system";
 import { StatusRow } from "./status-row";
@@ -18,10 +17,10 @@ export default function CredentialRow({ ok, label, envName, value, savedText, pl
 	return (
 		<StatusRow
 			ok={ok}
-			title={info ? <span className="flex items-center gap-1">{label}{info}</span> : label}
-			hint={hint ?? envName ?? ""}
+			hint={hint}
 			badge={badge}
 			surface={surface}
+			title={info ? <span className="flex items-center gap-1">{label}{info}</span> : label}
 			action={editing ? (
 				<IconButton aria-label={t("domains.saveCredential", { label })} title={t("domains.saveCredential", { label })} disabled={busy} onClick={onSave}>
 					<Check className="h-4 w-4" />
@@ -29,9 +28,12 @@ export default function CredentialRow({ ok, label, envName, value, savedText, pl
 			) : extra}
 		>
 			{fromEnvironment ? t("domains.setFromEnv", { name: envName ?? "" }) : showText ? (
-				<Button type="button" variant="ghost" aria-label={t("domains.editCredential", { label })} disabled={busy} onClick={() => setFocused(true)} className="h-auto max-w-full justify-start truncate p-0 font-normal hover:bg-transparent">
-					{savedText}
-				</Button>
+				<span className="inline-flex max-w-full items-center gap-1">
+					<span className="min-w-0 truncate">{savedText}</span>
+					<IconButton aria-label={t("domains.editCredential", { label })} title={t("domains.editCredential", { label })} disabled={busy} onClick={() => setFocused(true)}>
+						<Pencil className="h-3.5 w-3.5" />
+					</IconButton>
+				</span>
 			) : (
 				<Input
 					autoFocus={focused}
@@ -48,7 +50,7 @@ export default function CredentialRow({ ok, label, envName, value, savedText, pl
 						if (event.key === "Enter" && editing) { event.preventDefault(); setFocused(false); onSave(); }
 						if (event.key === "Escape") { onChange(resetValue); setFocused(false); }
 					}}
-					className="bg-white"
+					className="w-64 max-w-full bg-surface"
 				/>
 			)}
 			{note}

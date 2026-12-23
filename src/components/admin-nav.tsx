@@ -1,7 +1,9 @@
 "use client";
 
 import {
-  DatabaseBackup,
+  Database,
+  Home,
+  Sparkles,
   Globe2,
   Activity,
   Mail,
@@ -12,7 +14,6 @@ import {
   Route,
   Webhook,
   KeyRound,
-  Bot,
   ShieldCheck,
   ShieldAlert,
   Puzzle,
@@ -43,14 +44,19 @@ type AdminNavLink = {
 const sections: { id?: string; labelKey?: TranslationKey; links: AdminNavLink[] }[] = [
   {
     // label: "Overview",
-    links: [{ href: "/admin", labelKey: "admin.nav.overview", icon: Settings }],
+    links: [
+      { href: "/admin", labelKey: "admin.nav.overview", icon: Home },
+      { href: "/general", labelKey: "admin.nav.general", icon: Settings, permission: "primary" },
+      { href: "/accounts", labelKey: "admin.nav.accounts", icon: Users },
+      { href: "/domains", labelKey: "admin.nav.domains", icon: Globe2, permission: "domains" },
+      { href: "/api-keys", labelKey: "admin.nav.apiKeys", icon: KeyRound, permission: "primary" },
+    ],
   },
   {
     id: "Email",
     labelKey: "admin.nav.email",
     links: [
       { href: "/mailboxes", labelKey: "admin.nav.mailboxes", icon: Mail },
-      { href: "/domains", labelKey: "admin.nav.domains", icon: Globe2, permission: "domains" },
       { href: "/deliverability", labelKey: "admin.nav.deliverability", icon: ShieldAlert, permission: "domains" },
       { href: "/routing", labelKey: "admin.nav.routing", icon: Route, permission: "domains" },
       { href: "/webhooks", labelKey: "admin.nav.webhooks", icon: Webhook, permission: "primary" },
@@ -61,19 +67,10 @@ const sections: { id?: string; labelKey?: TranslationKey; links: AdminNavLink[] 
     id: "Administration",
     labelKey: "admin.nav.administration",
     links: [
-      { href: "/general", labelKey: "admin.nav.general", icon: Settings, permission: "primary" },
-      { href: "/accounts", labelKey: "admin.nav.accounts", icon: Users },
-      { href: "/agent", labelKey: "admin.nav.agent", icon: Bot, permission: "primary" },
-      { href: "/api-keys", labelKey: "admin.nav.apiKeys", icon: KeyRound, permission: "primary" },
+      { href: "/agent", labelKey: "admin.nav.agent", icon: Sparkles, permission: "primary" },
       { href: "/updates", labelKey: "admin.nav.system", icon: Puzzle, permission: "primary" },
       { href: "/activity", labelKey: "admin.nav.activity", icon: Activity, permission: "primary" },
-      { href: "/backups", labelKey: "admin.nav.backups", icon: DatabaseBackup, permission: "primary" },
-    ],
-  },
-  {
-    id: "Product",
-    labelKey: "admin.nav.product",
-    links: [
+      { href: "/backups", labelKey: "admin.nav.backups", icon: Database, permission: "primary" },
       { href: "/branding", labelKey: "admin.nav.branding", icon: Palette, permission: "primary" },
       { href: "/licenses", labelKey: "admin.nav.licenses", icon: BadgeDollarSign, permission: "primary" },
     ],

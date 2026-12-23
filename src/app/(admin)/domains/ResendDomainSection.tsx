@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/components/language-provider";
 import { authFetch } from "@/lib/auth/client";
 import type { ResendDomainView } from "@/lib/domains/resend-domain-types";
-import DnsRecordTable from "./DnsRecordTable";
+import { usePublishDnsRecords } from "./dns-records-context";
 import ProviderSetupGate from "./ProviderSetupGate";
 import { resendSendingSeed } from "./setup-seed-utils";
 import { useRememberSetup, useSetupSnapshot } from "./setup-snapshot-context";
@@ -21,7 +21,7 @@ async function postJson<T>(url: string, method: string, body: unknown): Promise<
 	return data;
 }
 
-export default function ResendDomainSection({ domainId, hostname, onStatus }: { domainId: string; hostname: string; onStatus?: (status: string | null) => void }) {
+export default function ResendDomainSection({ domainId, onStatus }: { domainId: string; onStatus?: (status: string | null) => void }) {
 	const { t } = useLanguage();
 	const saved = useSetupSnapshot();
 	const [seed] = useState(() => resendSendingSeed(saved));
@@ -39,6 +39,7 @@ export default function ResendDomainSection({ domainId, hostname, onStatus }: { 
 	const [notice, setNotice] = useState("");
 
 	useRememberSetup("resend-sending-view", view);
+	usePublishDnsRecords("resend", (view?.records ?? []).map((record) => ({ ...record, status: view?.status === "verified" ? "verified" : record.status })));
 
 	useEffect(() => {
 		let active = true;
@@ -123,20 +124,8 @@ export default function ResendDomainSection({ domainId, hostname, onStatus }: { 
 					<StatusRow
 						ok={verified}
 						title={t("resend.domain")}
-						hint={t("resend.domainHint")}
 						action={verified ? (
 							<Button size="sm" variant="outline" className="bg-white" disabled={busy !== null} onClick={() => void sendTest()}>{busy === "test" ? t("resend.sending") : t("resend.sendTest")}</Button>
-						) : domainButton && !loading ? (
-							<Button
-								size="sm"
-								variant="outline"
-								className="bg-white"
-								disabled={!canManage || busy !== null}
-								title={canManage ? undefined : needsFullKey}
-								onClick={() => void domainAction(view?.registered && (!view.dnsManaged || view.missingDns === 0) ? "verify" : "setup")}
-							>
-								{busy === "verify" ? t("domains.checking") : busy === "setup" ? t("domains.working") : domainButton}
-							</Button>
 						) : undefined}
 					>
 						{domainLabel}
@@ -148,9 +137,19 @@ export default function ResendDomainSection({ domainId, hostname, onStatus }: { 
 			{view && view.registered && !verified && !view.dnsManaged && <p className="text-xs text-neutral-500">{t("resend.addRecords")}</p>}
 			{view && view.registered && !verified && view.dnsManaged && view.missingDns === 0 && <p className="text-xs text-neutral-500">{t("resend.propagate")}</p>}
 
-			{view && view.records.length > 0 && !verified && (
-				<DnsRecordTable hostname={hostname} records={view.records} />
+			{keyConfigured && !verified && domainButton && !loading && (
+				<div className="flex justify-end">
+					<Button
+						size="sm"
+						disabled={!canManage || busy !== null}
+						title={canManage ? undefined : needsFullKey}
+						onClick={() => void domainAction(view?.registered && (!view.dnsManaged || view.missingDns === 0) ? "verify" : "setup")}
+					>
+						{busy === "verify" ? t("domains.checking") : busy === "setup" ? t("domains.working") : domainButton}
+					</Button>
+				</div>
 			)}
+
 			{notice && <p role="status" className="text-xs text-green-700">{notice}</p>}
 			{error && <p role="alert" className="text-xs text-red-600">{error}</p>}
 		</ProviderSetupGate>

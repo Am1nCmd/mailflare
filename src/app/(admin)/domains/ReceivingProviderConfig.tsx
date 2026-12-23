@@ -4,7 +4,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useState } from "react";
 import { useLanguage } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
-import { RefreshCw } from "@/components/icons";
 import type { ReceivingChecklistView } from "./types";
 import AwsCredentialsPanel from "./AwsCredentialsPanel";
 import ProviderSetupGate from "./ProviderSetupGate";
@@ -89,17 +88,9 @@ export default function ReceivingProviderConfig({ domainId, provider, onReady }:
 	}
 
 	const needsSetup = !!view && !view.ready;
-	// Resend's setup button sits on its "Receiving enabled" row; the rows after it depend on that step.
 	const isResend = provider === "resend";
+	// Resend's later steps depend on receiving being enabled for the domain.
 	const resendDisabled = isResend && view?.steps.find((step) => step.key === "domain")?.ok === false;
-	const resendActions = (
-		<>
-			<Button size="sm" variant="ghost" aria-label={t("aws.recheck")} title={t("aws.recheck")} disabled={busy || loading} onClick={() => refresh(true)}>
-				<RefreshCw className={loading ? "h-4 w-4 animate-spin" : "h-4 w-4"} />
-			</Button>
-			{needsSetup && <Button size="sm" variant="outline" className="bg-white" disabled={busy || loading} onClick={() => void setup()}>{busy ? t("domains.working") : t("domains.setup")}</Button>}
-		</>
-	);
 	return (
 		<ProviderSetupGate ready={settled && credentialsLoaded}>
 			{provider === "ses"
@@ -110,16 +101,14 @@ export default function ReceivingProviderConfig({ domainId, provider, onReady }:
 					</ul>
 				)}
 			{credentials && (
-				<ul className="space-y-2">
+				<ul className="space-y-2 border-t border-line pt-3">
 					{loading && !view && <li className="list-none text-sm text-neutral-500">{t("domains.checking")}</li>}
 					{view?.steps.filter((step) => provider !== "resend" || step.key !== "key").map((step) => (
 						<StatusRow
 							key={step.key}
 							ok={step.ok}
 							title={step.label}
-							hint=""
 							className={resendDisabled && step.key !== "domain" ? "opacity-40" : ""}
-							action={isResend && step.key === "domain" && !view.restrictedKey ? resendActions : undefined}
 						>
 							{step.detail ?? (step.ok ? t("domains.ok") : t("domains.notSetUp"))}
 						</StatusRow>
@@ -127,13 +116,10 @@ export default function ReceivingProviderConfig({ domainId, provider, onReady }:
 				</ul>
 			)}
 			{credentials && view?.restrictedKey && <p className="text-xs text-neutral-500">{t("domains.restrictedKey", { webhook: "\u0001" }).split("\u0001").flatMap((part, index) => index === 0 ? [part] : [<code key={index}>email.received</code>, part])}</p>}
-			{credentials && !view?.restrictedKey && isResend && view && (
-				<p className="text-xs text-neutral-500">{t(COPY.resend.hint)}</p>
-			)}
-			{/* Without a checklist (the provider could not be read) this is the only way to retry. */}
-			{credentials && !view?.restrictedKey && (!isResend || (!loading && !view)) && (
+			{/* Also the only way to retry when the provider could not be read. */}
+			{credentials && !view?.restrictedKey && (
 				<div className="flex flex-wrap items-center justify-between gap-2">
-					<p className="text-xs text-neutral-500">{t(COPY[provider].hint)}</p>
+					<p className="text-xs text-neutral-500">{isResend && !view ? null : t(COPY[provider].hint)}</p>
 					<span className="flex gap-2">
 						<Button size="sm" variant="outline" className="bg-white" disabled={busy || loading} onClick={() => refresh(true)}>{loading ? t("domains.checking") : t("aws.recheck")}</Button>
 						{needsSetup && <Button size="sm" disabled={busy || loading} onClick={() => void setup()}>{busy ? t("domains.working") : t("domains.setup")}</Button>}
