@@ -2,6 +2,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useState } from "react";
+import toast from "react-hot-toast";
 import { useLanguage } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
 import type { ReceivingChecklistView } from "./types";
@@ -26,11 +27,6 @@ type Props = {
 	onReady?: (ready: boolean | null) => void;
 };
 
-const COPY = {
-	resend: { hint: "domains.resendReceivingHint" },
-	ses: { hint: "domains.sesReceivingHint" },
-} as const;
-
 /** Checklist and setup button for receiving through Resend or Amazon SES. */
 export default function ReceivingProviderConfig({ domainId, provider, onReady }: Props) {
 	const { t } = useLanguage();
@@ -48,7 +44,6 @@ export default function ReceivingProviderConfig({ domainId, provider, onReady }:
 	const onCredentialsLoaded = useCallback(() => setCredentialsLoaded(true), []);
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState("");
-	const [notice, setNotice] = useState("");
 
 	useRememberSetup(`${provider}-receiving-view`, view);
 
@@ -77,10 +72,9 @@ export default function ReceivingProviderConfig({ domainId, provider, onReady }:
 	async function setup() {
 		setBusy(true);
 		setError("");
-		setNotice("");
 		try {
 			const done = await runReceivingSetup(domainId, provider);
-			if (done) setNotice(t("domains.setupFinished"));
+			if (done) toast.success(t("domains.setupFinished"));
 			refresh();
 		} catch (err) {
 			setError(err instanceof Error ? err.message : t("domains.setupFailed"));
@@ -108,7 +102,7 @@ export default function ReceivingProviderConfig({ domainId, provider, onReady }:
 							key={step.key}
 							ok={step.ok}
 							title={step.label}
-							className={resendDisabled && step.key !== "domain" ? "opacity-40" : ""}
+							className={resendDisabled ? "opacity-40" : ""}
 						>
 							{step.detail ?? (step.ok ? t("domains.ok") : t("domains.notSetUp"))}
 						</StatusRow>
@@ -119,14 +113,13 @@ export default function ReceivingProviderConfig({ domainId, provider, onReady }:
 			{/* Also the only way to retry when the provider could not be read. */}
 			{credentials && !view?.restrictedKey && (
 				<div className="flex flex-wrap items-center justify-between gap-2">
-					<p className="text-xs text-neutral-500">{isResend && !view ? null : t(COPY[provider].hint)}</p>
-					<span className="flex gap-2">
-						<Button size="sm" variant="outline" className="bg-white" disabled={busy || loading} onClick={() => refresh(true)}>{loading ? t("domains.checking") : t("aws.recheck")}</Button>
-						{needsSetup && <Button size="sm" disabled={busy || loading} onClick={() => void setup()}>{busy ? t("domains.working") : t("domains.setup")}</Button>}
+					{!isResend && <p className="text-xs text-neutral-500">{t("domains.sesReceivingHint")}</p>}
+					<span className="ml-auto flex gap-2">
+						<Button size="sm" variant="outline" className="bg-white px-5" disabled={busy || loading} onClick={() => refresh(true)}>{loading ? t("domains.checking") : t("aws.recheck")}</Button>
+						{needsSetup && <Button size="sm" className="px-5" disabled={busy || loading} onClick={() => void setup()}>{busy ? t("domains.working") : t("domains.setup")}</Button>}
 					</span>
 				</div>
 			)}
-			{notice && <p role="status" className="text-xs text-green-700">{notice}</p>}
 			{error && <p role="alert" className="text-xs text-red-600">{error}</p>}
 		</ProviderSetupGate>
 	);

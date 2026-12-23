@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import toast from "react-hot-toast";
 import { useLanguage } from "@/components/language-provider";
 import { Alert, Button } from "@/design-system";
 import { runReceivingSetup } from "./api";
@@ -22,17 +23,15 @@ export default function ConnectorProviderPanel({ domainId, provider, direction, 
 	const [round, setRound] = useState(0);
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState("");
-	const [done, setDone] = useState(false);
 	const [ok, setOk] = useState<boolean | null>(null);
 	const report = useCallback((value: boolean | null) => { setOk(value); onStatus?.(value); }, [onStatus]);
 
 	async function setUp() {
 		setBusy(true);
 		setError("");
-		setDone(false);
 		try {
 			if (await runReceivingSetup(domainId, provider)) {
-				setDone(true);
+				toast.success(t("domains.setupFinished"));
 				setRound((value) => value + 1);
 			}
 		} catch (err) {
@@ -48,7 +47,6 @@ export default function ConnectorProviderPanel({ domainId, provider, direction, 
 					<Button size="sm" onClick={() => void setUp()} disabled={busy}>{busy ? t("domains.working") : t("domains.setup")}</Button>
 				</div>
 			) : null}
-			{done ? <Alert tone="success" role="status">{t("domains.setupFinished")}</Alert> : null}
 			{error ? <Alert tone="danger" role="alert">{error}</Alert> : null}
 		</div>
 	);

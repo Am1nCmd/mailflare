@@ -2,6 +2,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { IconButton, Tooltip } from "@/design-system";
+import { RefreshCw, Send } from "@/components/icons";
+import toast from "react-hot-toast";
 import { useLanguage } from "@/components/language-provider";
 import { authFetch } from "@/lib/auth/client";
 import type { ResendDomainView } from "@/lib/domains/resend-domain-types";
@@ -36,7 +39,6 @@ export default function ResendDomainSection({ domainId, onStatus }: { domainId: 
 	const [reload, setReload] = useState(0);
 	const [busy, setBusy] = useState<"setup" | "verify" | "test" | null>(null);
 	const [error, setError] = useState("");
-	const [notice, setNotice] = useState("");
 
 	useRememberSetup("resend-sending-view", view);
 	usePublishDnsRecords("resend", (view?.records ?? []).map((record) => ({ ...record, status: view?.status === "verified" ? "verified" : record.status })));
@@ -66,7 +68,6 @@ export default function ResendDomainSection({ domainId, onStatus }: { domainId: 
 	async function run(kind: "setup" | "verify" | "test", action: () => Promise<void>) {
 		setBusy(kind);
 		setError("");
-		setNotice("");
 		try { await action(); }
 		catch (err) { setError(err instanceof Error ? err.message : t("domains.requestFailed")); }
 		finally { setBusy(null); }
@@ -78,7 +79,7 @@ export default function ResendDomainSection({ domainId, onStatus }: { domainId: 
 	});
 	const sendTest = () => run("test", async () => {
 		const data = await postJson<{ to: string }>(`/api/domains/${domainId}/resend`, "POST", { action: "test" });
-		setNotice(t("resend.testSent", { to: data.to }));
+		toast.success(t("resend.testSent", { to: data.to }));
 	});
 
 	const verified = view?.status === "verified";
@@ -125,7 +126,7 @@ export default function ResendDomainSection({ domainId, onStatus }: { domainId: 
 						ok={verified}
 						title={t("resend.domain")}
 						action={verified ? (
-							<Button size="sm" variant="outline" className="bg-white" disabled={busy !== null} onClick={() => void sendTest()}>{busy === "test" ? t("resend.sending") : t("resend.sendTest")}</Button>
+							<Tooltip label={t("resend.testHint")}><IconButton aria-label={t("resend.sendTest")} disabled={busy !== null} onClick={() => void sendTest()}>{busy === "test" ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}</IconButton></Tooltip>
 						) : undefined}
 					>
 						{domainLabel}
@@ -141,6 +142,7 @@ export default function ResendDomainSection({ domainId, onStatus }: { domainId: 
 				<div className="flex justify-end">
 					<Button
 						size="sm"
+						className="px-5"
 						disabled={!canManage || busy !== null}
 						title={canManage ? undefined : needsFullKey}
 						onClick={() => void domainAction(view?.registered && (!view.dnsManaged || view.missingDns === 0) ? "verify" : "setup")}
@@ -150,7 +152,6 @@ export default function ResendDomainSection({ domainId, onStatus }: { domainId: 
 				</div>
 			)}
 
-			{notice && <p role="status" className="text-xs text-green-700">{notice}</p>}
 			{error && <p role="alert" className="text-xs text-red-600">{error}</p>}
 		</ProviderSetupGate>
 	);

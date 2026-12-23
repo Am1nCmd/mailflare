@@ -60,11 +60,12 @@ export default function ResendKeyRow({ configured, onChanged, onError, onLoaded 
 
 	return (
 		<>
-			{!fromEnvironment && configured !== null && <li className="list-none px-1 text-xs text-warning">{t("domains.preferEnv", { names: "RESEND_API_KEY" })}</li>}
 			<CredentialRow
 				ok={!!configured && !editing}
 				label={t("resend.key")}
 				envName="RESEND_API_KEY"
+				hint={!fromEnvironment && configured !== null ? t("domains.preferEnv", { names: "RESEND_API_KEY" }) : undefined}
+				hintTone="warning"
 				value={apiKey}
 				savedText={configured ? "••••••••" : ""}
 				placeholder="re_..."

@@ -1,6 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { IconButton, Tooltip } from "@/design-system";
+import { RefreshCw, Send } from "@/components/icons";
+import toast from "react-hot-toast";
 import { useLanguage } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
 import type { SesSendingView } from "@/lib/aws/ses-sending-types";
@@ -28,7 +31,6 @@ export default function SesSendingConfig({ domainId, onStatus }: { domainId: str
 	const [reload, setReload] = useState(0);
 	const [busy, setBusy] = useState<"setup" | "verify" | "test" | null>(null);
 	const [error, setError] = useState("");
-	const [notice, setNotice] = useState("");
 
 	useRememberSetup("ses-sending-view", view);
 	usePublishDnsRecords("ses", view?.registered ? view.records.map((record) => ({ ...record, status: view.verified ? "verified" : "pending" })) : []);
@@ -50,7 +52,6 @@ export default function SesSendingConfig({ domainId, onStatus }: { domainId: str
 	const run = useCallback(async (kind: "setup" | "verify" | "test", action: () => Promise<void>) => {
 		setBusy(kind);
 		setError("");
-		setNotice("");
 		try { await action(); } catch (err) { setError(err instanceof Error ? err.message : t("domains.requestFailed")); } finally { setBusy(null); }
 	}, []);
 
@@ -60,7 +61,7 @@ export default function SesSendingConfig({ domainId, onStatus }: { domainId: str
 	});
 	const sendTest = () => run("test", async () => {
 		const data = await requestJson<{ to: string }>(`/api/domains/${domainId}/ses`, "POST", { action: "test" });
-		setNotice(t("resend.testSent", { to: data.to }));
+		toast.success(t("resend.testSent", { to: data.to }));
 	});
 
 	const onCredentials = useCallback((configured: boolean) => {
@@ -90,7 +91,7 @@ export default function SesSendingConfig({ domainId, onStatus }: { domainId: str
 						ok={!!view?.verified}
 						title={t("resend.domain")}
 						action={view?.verified ? (
-							<Button size="sm" variant="outline" className="bg-white" disabled={busy !== null} onClick={() => void sendTest()}>{busy === "test" ? t("resend.sending") : t("resend.sendTest")}</Button>
+							<Tooltip label={t("resend.testHint")}><IconButton aria-label={t("resend.sendTest")} disabled={busy !== null} onClick={() => void sendTest()}>{busy === "test" ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}</IconButton></Tooltip>
 						) : undefined}
 					>
 						{label}
@@ -111,7 +112,6 @@ export default function SesSendingConfig({ domainId, onStatus }: { domainId: str
 					</Button>
 				</div>
 			)}
-			{notice && <p role="status" className="text-xs text-green-700">{notice}</p>}
 			{error && <p role="alert" className="text-xs text-red-600">{error}</p>}
 		</ProviderSetupGate>
 	);

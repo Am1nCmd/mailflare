@@ -156,6 +156,9 @@ export default function AwsCredentialsPanel({ domainId, need, onChanged, onLoade
 							ok={!editing && (configured || !!staged[field.id])}
 							label={field.label}
 							envName={field.envName}
+							// One note for the whole set, under its first label.
+							hint={field.id === "accessKeyId" && !fromEnvironment ? t("domains.preferEnv", { names: "AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_REGION" }) : undefined}
+							hintTone="warning"
 							value={field.value}
 							savedText={staged[field.id] ? (field.secret ? "••••••••" : staged[field.id]!) : field.saved}
 							placeholder={field.id === "region" ? "us-east-1" : field.label}
@@ -199,7 +202,7 @@ export default function AwsCredentialsPanel({ domainId, need, onChanged, onLoade
 			</ul>
 			{configured && (
 				<div className="flex flex-wrap justify-end gap-2">
-					<Button size="sm" variant="outline" className="bg-white" disabled={busy !== null} onClick={() => void check()}>{busy === "check" ? t("domains.checking") : t("aws.recheck")}</Button>
+					<Button size="sm" variant="outline" className="bg-white px-5" disabled={busy !== null} onClick={() => void check()}>{busy === "check" ? t("domains.checking") : t("aws.recheck")}</Button>
 				</div>
 			)}
 			{busy === "save" && <p role="status" className="text-xs text-neutral-500">{t("aws.validating")}</p>}
@@ -212,7 +215,6 @@ export default function AwsCredentialsPanel({ domainId, need, onChanged, onLoade
 					<pre className="mt-2 max-h-64 overflow-auto rounded bg-neutral-50 p-2">{JSON.stringify(policy, null, 2)}</pre>
 				</details>
 			)}
-			{status !== null && !fromEnvironment && <p className="text-xs text-neutral-500">{t("domains.preferEnv", { names: "AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_REGION" })}</p>}
 			{status !== null && !configured && <p className="text-xs text-neutral-500">{t("aws.createUserHint")}</p>}
 		</div>
 	);

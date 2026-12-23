@@ -176,6 +176,11 @@ export type CredentialRowProps = {
 	envName?: string;
 	/** Line under the label. */
 	hint?: string;
+	hintTone?: "warning";
+	/** With no saved value, show "(empty)" and an edit button instead of the input. */
+	showEmpty?: boolean;
+	/** Shown left of the input while editing. */
+	inputLabel?: string;
 	badge?: import("react").ReactNode;
 	surface?: string;
 	/** Shown right after the label. */
