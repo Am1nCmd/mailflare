@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 import { build, transform } from "esbuild";
 import { pluginFolders } from "./plugin-dirs.mjs";
 import { checkMigrationFiles, readMigrationFiles } from "./plugin-migration-files.mjs";
-import { ALWAYS_BUILT, buildDatabaseDriver, dependencyMap, importViolation, oldNameMap, orderByDependencies, parseListFile, patchesGlobals, PLUGIN_ORGANIZATION, renameDependencies, requiredPluginProblems, scanCorePaths, schemaTableNames, selectPlugins, storageRequired, validateAppPaths, validateListVersions, validateOwnedTables, validateSdkRanges } from "./resolve-plugins-utils.mjs";
+import { ALWAYS_BUILT, buildDatabaseDriver, dependencyMap, importViolation, oldNameMap, orderByDependencies, parseListFile, patchesGlobals, PLUGIN_ORGANIZATION, renameDependencies, requiredPluginProblems, scanCorePaths, schemaTableNames, selectPlugins, storageRequired, validateAppPaths, validateSettingAddresses, validateListVersions, validateOwnedTables, validateSdkRanges } from "./resolve-plugins-utils.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const readJson = (path) => JSON.parse(readFileSync(path, "utf8"));
@@ -147,6 +147,7 @@ async function main() {
 	// An app may open its own address, but not one Mailflare serves itself or another app owns.
 	const coreAddresses = scanCorePaths(root);
 	validateAppPaths(selected, coreAddresses);
+	validateSettingAddresses(selected, root);
 	for (const plugin of selected) await guardImports(plugin);
 
 	publishAppIcons(catalog);
@@ -207,7 +208,7 @@ export const appPages: Record<string, Record<string, ComponentType<any>>> = {${w
 	writeFileSync(join(output, "generated-apps.ts"), `// Written by scripts/resolve-plugins.mjs. The apps in this build: menu entry and the addresses each one owns.
 import type { BuiltApp } from "./app-types";
 
-export const builtApps: BuiltApp[] = ${JSON.stringify(apps.map((plugin) => ({ id: plugin.id, name: plugin.name, labelKey: plugin.app.labelKey ?? null, href: plugin.app.href, icon: plugin.app.icon ?? "/icon-96.png", menu: !!plugin.app.menu, order: plugin.app.order, account: plugin.app.account ?? null, paths: [plugin.app.href, ...(plugin.app.pages ?? [])] })), null, "\t")};
+export const builtApps: BuiltApp[] = ${JSON.stringify(apps.map((plugin) => ({ id: plugin.id, name: plugin.name, labelKey: plugin.app.labelKey ?? null, href: plugin.app.href, icon: plugin.app.icon ?? "/icon-96.png", menu: !!plugin.app.menu, order: plugin.app.order, account: plugin.app.account ?? null, paths: [plugin.app.href, ...(plugin.app.pages ?? [])], settings: plugin.app.settings ?? null })), null, "\t")};
 `);
 	// Migrations of the plugins in this build, each after the plugins it needs; the host applies them after core.
 	const migrationPlugins = orderByDependencies(selected).filter((plugin) => plugin.tables?.length).map((plugin) => ({ id: plugin.id, tables: plugin.tables, migrations: migrationFiles.get(plugin.id) }));

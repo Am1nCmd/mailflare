@@ -61,11 +61,38 @@ An app is found by Mailflare from its own `package.json` and `mailflare.config.j
 
 **Screens.** `exports["./pages"]` is a file with `"use client"` whose default export maps an address to a screen. The key is the address without its first slash: `notes` is `/notes`, `notes/[id]` is `/notes/5`, `notes/[...rest]` is any depth. The values of `[id]` arrive in the `params` prop. A key `layout` is the frame around every screen: put `AuthGuard` in it (from `@mailflare/plugin-sdk/host/components/auth/auth-guard`; `mode="public"` for pages anyone may open), the header, the sidebar. Without a `layout` the screens are shown to signed-in accounts only, on a plain page. `settings` is the app's settings screen in Admin → System, not an address. An address with no screen shows "not found".
 
+**Settings.** An app owns its settings and registers them in `mailflare.app.settings`; Mailflare only draws the menu and frame around them, and shows them while the app is on.
+
+```json
+"settings": [
+	{ "scope": "admin", "page": "admin/general", "label": "General", "icon": "settings", "permission": "primary" },
+	{ "scope": "user", "page": "settings/general", "label": "General", "icon": "settings" }
+]
+```
+
+| Field | Meaning |
+|---|---|
+| `scope` | `admin` (listed in Admin) or `user` (listed in Settings), under the app's name |
+| `page` | Key of the screen in `exports["./pages"]`, starting `admin/` or `settings/`. Pages below it (`admin/general/[id]`) come with it |
+| `label` | A translation key or a plain name |
+| `icon` | `bell`, `calendar`, `drive`, `inbox`, `key`, `mail`, `route`, `settings`, `shield-alert`, `shield-check`, `users`, `webhook`; otherwise the plugin icon |
+| `permission` | `primary`, `domains`, `users`, `mailboxes` or `none`. Default: `primary` for admin, `none` for user. The screen's own API must check too |
+| `description` | Admin only: adds a card on the admin overview |
+| `search` | Translation key prefixes the settings search looks through |
+| `children`, `mainPage` | User only: sub pages of the entry |
+| `address` | Only for an address Mailflare already serves for this app. Leave it out: the screen is then at `/admin/apps/<id>/general`, or `?settings=apps/<id>/general` |
+
+An app's `admin/…` and `settings/…` screens are drawn inside Mailflare's admin page and settings window, without the app's `layout`. An older Mailflare ignores the field, so set `mailflare` in the manifest to a version that has it if the app needs these screens.
+
 **API.** `exports["./routes"]` is a file whose default export maps a path below `/api` to a module of handlers (`GET`, `POST`, …): `"notes-api/items/[id]": itemRoute`. The path must be inside one of the `routes` folders. Each handler checks who is asking itself, like any Mailflare route; a switched-off app answers 404 for all of them.
 
 **Addresses: first in, first served.** The app that is already there keeps its address; the newcomer is refused with a message that names who has it. An address is taken when Mailflare serves it itself (`/login`, `/settings/…`, `/admin`, `/api`, a file in `public`, …), when another app claims it or a page inside it, or when another app uses the same first word for its API routes (a page `/jmap` while Email serves `/jmap`). The same rule is applied three times: `npm run db:bundle` stops with the message; Admin → System lists a release that takes a used address as "does not fit" with the reason, and the only option is to cancel; and Admin → System refuses to install such an app. Admin → System also keeps a health line, "App addresses are free", for apps waiting to be installed. Official releases listed in `coworkinc/extensions` carry no address list, so they are only checked at build time. The app is shown to an account only while it is on (`Admin → System`).
 
 Mailflare's own apps keep small files in `src/app` that open their screens; they are not needed for a new app.
+
+## Judging incoming mail
+
+A plugin with the `messages:content` capability may implement `email:spamSignals`. It is given the subject, From, Reply-To, text, HTML and the attachment names and types of an incoming message, and returns a list of `{ id, score, reason, metadata? }`. Mailflare prefixes each id with the plugin id, reads at most 10 signals, and keeps a plugin's total between -10 and +40. It waits at most 5 seconds; a plugin that fails or is slow adds nothing, and mail is delivered either way. The hook is not called when the account has spam protection off or the sender is blocked. Added in plugin SDK 1.1.0.
 
 ## A mail service, a database or file storage
 

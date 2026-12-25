@@ -289,11 +289,49 @@ export function validateApps(catalog) {
 		if (app.icon !== undefined && typeof app.icon !== "string") throw new Error(`App ${id}: icon must be a file in its package or an https address`);
 		for (const page of app.pages ?? []) if (!page.startsWith("/")) throw new Error(`App ${id}: page "${page}" must start with "/"`);
 		for (const route of app.routes ?? []) if (RESERVED_ROUTES.includes(route.split("/")[0])) throw new Error(`App ${id} claims the system route "${route}"`);
+		checkAppSettings(plugin);
 	}
 	for (const [index, a] of apps.entries()) {
 		for (const b of apps.slice(index + 1)) {
 			const [problem] = appPairProblems(a, b);
 			if (problem) throw new Error(problem);
+		}
+	}
+}
+
+const SETTING_PERMISSIONS = ["primary", "domains", "users", "mailboxes", "none"];
+
+/** `mailflare.app.settings`: the admin and user screens an app registers. */
+function checkAppSettings({ app, id }) {
+	if (app.settings === undefined) return;
+	if (!Array.isArray(app.settings)) throw new Error(`App ${id}: settings must be a list`);
+	const seen = new Set();
+	for (const entry of app.settings) {
+		const { scope, page, label, permission, address } = entry ?? {};
+		if (scope !== "admin" && scope !== "user") throw new Error(`App ${id}: a setting needs the scope "admin" or "user"`);
+		if (typeof page !== "string" || !page || typeof label !== "string" || !label) throw new Error(`App ${id}: a setting needs a page and a label`);
+		if (permission !== undefined && !SETTING_PERMISSIONS.includes(permission)) throw new Error(`App ${id}: setting "${page}" has an unknown permission "${permission}"`);
+		const prefix = scope === "admin" ? "admin/" : "settings/";
+		if (address === undefined && !page.startsWith(prefix)) throw new Error(`App ${id}: setting page "${page}" must start with "${prefix}"`);
+		if (address !== undefined && !(typeof address === "string" && (scope === "admin" ? /^\/[a-z0-9/-]+$/ : /^[a-z0-9-]+$/).test(address))) throw new Error(`App ${id}: setting "${page}" has a malformed address`);
+		const key = `${scope} ${address ?? page}`;
+		if (seen.has(key)) throw new Error(`App ${id} registers "${key}" twice`);
+		seen.add(key);
+	}
+}
+
+/**
+ * A setting may name an address only when core serves that screen for this very app (the page file names it), so an app
+ * cannot put itself on an address of core's or of another app.
+ */
+export function validateSettingAddresses(catalog, root) {
+	for (const { id, app, oldNames = [] } of catalog.filter((candidate) => candidate.kind === "app" && candidate.app)) {
+		for (const { scope, address } of app.settings ?? []) {
+			if (address === undefined) continue;
+			const segments = address.split("/").filter(Boolean);
+			const files = [join(root, "src", "app", "(admin)", ...segments, "page.tsx"), ...(scope === "user" ? [join(root, "src", "app", "(settings)", "settings", ...segments, "page.tsx")] : [])];
+			const names = [id, ...oldNames].map((name) => `app="${name}"`);
+			if (!files.some((file) => existsSync(file) && names.some((name) => readFileSync(file, "utf8").includes(name)))) throw new Error(`App ${id}: Mailflare has no screen at "${address}" for it; leave "address" out to get a general one`);
 		}
 	}
 }

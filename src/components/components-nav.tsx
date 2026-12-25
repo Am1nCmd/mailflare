@@ -10,7 +10,7 @@ import { useConversationView } from "@/components/messages/use-conversation-view
 import { useSelectedMailbox } from "./mailbox-provider";
 import { useSidebar } from "./sidebar-state";
 import { Edit02, MoreVerticalOutline } from "./icons";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, IconButton } from "@/design-system";
+import { AppIcon, DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, IconButton } from "@/design-system";
 import { useCompose } from "./compose/compose-context";
 import { Tooltip } from "./ui/tooltip";
 import { FULL_ROUTE_PREFETCH } from "@/lib/navigation/prefetch";
@@ -47,7 +47,7 @@ export function NavItem({ link, iconClassName, labelClassName, wrap, onEdit, edi
   }
 
   const Icon = link.icon;
-  if (!Icon) return null;
+  if (!Icon && !link.image) return null;
   const active = pathname === link.href || pathname.startsWith(`${link.href}/`);
   const hasAction = !!(menu || onEdit);
   const classes = cn(
@@ -81,7 +81,7 @@ export function NavItem({ link, iconClassName, labelClassName, wrap, onEdit, edi
     }
     : {};
 
-  if (link.href === "/compose") {
+  if (Icon && link.href === "/compose") {
     const composeButton = (
       <button
         type="button"
@@ -134,14 +134,14 @@ export function NavItem({ link, iconClassName, labelClassName, wrap, onEdit, edi
       className={cn(!minimal && "pl-7 h-8", classes, hasAction && !minimal && !link.count && "[@media(hover:hover)]:pr-11")}
       {...dropProps}
     >
-      <Icon
+      {link.image ? <AppIcon src={link.image} className="size-5 shrink-0 md:size-4.5" /> : Icon && <Icon
         // className={minimal ? "h-4 w-4" : "h-5 w-5"}
         style={{ color: link.iconColor }}
         size={18}
         strokeWidth={2}
         weight={active ? "fill" : undefined}
         className={cn("max-md:h-5 max-md:w-5", iconClassName)}
-      />
+      />}
       {!minimal && <span className={cn("flex-1 text-[13.6px]", wrap && "min-w-0 wrap-break-words leading-4 max-md:leading-6 pointer-fine:truncate pointer-fine:group-hover/nav:whitespace-normal pointer-fine:group-focus-within/nav:whitespace-normal", labelClassName, active ? "font-semibold" : typeof link.count === "number" && link.count > 0 ? "font-semibold" : "")}>{link.label}</span>}
       {!minimal && typeof link.count === "number" && link.count > 0 && (
         <span className={cn("ml-auto mr-3 rounded-full px-2 py-0.5 text-xs font-semibold text-neutral-700", wrap && "shrink-0 py-0 leading-5", hasAction && "[@media(hover:hover)]:group-focus-within/nav:invisible [@media(hover:hover)]:group-hover/nav:invisible", active ? "font-semibold dark:text-on-fill" : "font-normal")}>

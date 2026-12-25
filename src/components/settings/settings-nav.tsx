@@ -3,23 +3,23 @@
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { matchesPageSearch } from "@/components/admin-search-utils";
-import { Bell, ChevronDown, Download, Puzzle, Inbox, KeyRound, Mail, Palette, Search, UserRound } from "@/components/icons";
+import { Bell, ChevronDown, Download, Puzzle, KeyRound, Palette, Search, UserRound } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
 import { IconButton, Input } from "@/design-system";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { cn } from "@/lib/utils";
-import { isActiveSettingsPath, settingsNavSections } from "./settings-nav-utils";
+import { isActiveSettingsPath, settingsNavSectionsFor } from "./settings-nav-utils";
+import { appSettingIcon } from "@/components/app-setting-icons";
+import { useAppSettings } from "@/plugins/use-app-settings";
 import { usePluginSettingsPages } from "@/plugins/plugin-slot";
 import { useSendAsEnabled } from "./send-as-settings";
 
 const ICONS: Record<string, typeof Search> = {
 	"/settings/appearance": Palette,
-	"/settings/inbox": Inbox,
 	"/settings/account": UserRound,
 	"/settings/notifications": Bell,
 	"/settings/import-export": Download,
 	"/settings/credentials": KeyRound,
-	"/settings/mailboxes": Mail,
 };
 
 export function SettingsNav({ section: activeSection, getHref, query, onQueryChange, account }: { section: string; getHref: (section: string) => string; query: string; onQueryChange: (query: string) => void; account?: ReactNode }) {
@@ -28,15 +28,17 @@ export function SettingsNav({ section: activeSection, getHref, query, onQueryCha
 	// Which menu items with sub pages the user opened or closed by hand; the others follow the active page.
 	const [toggled, setToggled] = useState<Record<string, boolean>>({});
 	const sendAsEnabled = useSendAsEnabled();
+	const navSections = settingsNavSectionsFor(useAppSettings("user"));
+	// Opens the menu of the page being shown, which may only be listed once the apps are known.
+	const activeParent = navSections.flatMap((section) => section.items).find((entry) => entry.children?.length && isActiveSettingsPath(`/settings/${activeSection}`, entry.href))?.href;
 	// Opening a page with sub pages opens its menu, and it stays open until its chevron is clicked.
 	useEffect(() => {
-		const item = settingsNavSections.flatMap((section) => section.items).find((entry) => entry.children?.length && isActiveSettingsPath(`/settings/${activeSection}`, entry.href));
 		// eslint-disable-next-line react-hooks/set-state-in-effect -- opens the menu of the page being shown.
-		if (item) setToggled((current) => (current[item.href] === undefined ? { ...current, [item.href]: true } : current));
-	}, [activeSection]);
+		if (activeParent) setToggled((current) => (current[activeParent] === undefined ? { ...current, [activeParent]: true } : current));
+	}, [activeParent]);
 	const canManageMailboxes = user?.canManageMailboxes === true;
 	const pluginPages = usePluginSettingsPages().filter((page) => page.title.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
-	const sections = settingsNavSections.map((section) => ({
+	const sections = navSections.map((section) => ({
 		...section,
 		items: section.items.filter((item) => (!item.requiresMailboxAccess || canManageMailboxes) && matchesPageSearch(query, item.searchPrefixes, [t(item.labelKey), t(section.labelKey)], t)),
 	})).filter((section) => section.items.length > 0);
@@ -57,7 +59,7 @@ export function SettingsNav({ section: activeSection, getHref, query, onQueryCha
 						<nav aria-label={t(section.labelKey)} className="flex gap-px md:flex-col">
 							{section.items.map((item) => {
 								const active = isActiveSettingsPath(`/settings/${activeSection}`, item.href);
-								const Icon = ICONS[item.href];
+								const Icon = ICONS[item.href] ?? appSettingIcon(item.icon);
 								const base = item.href.replace("/settings/", "");
 								// A page with its own main screen lists it first, as General.
 								const children = [...(item.mainPage && item.children?.length ? [{ id: "", labelKey: "settings.nav.general" as const }] : []), ...(item.children ?? [])].filter((child) => !("requiresSendAs" in child && child.requiresSendAs) || sendAsEnabled);

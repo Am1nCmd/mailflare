@@ -28,6 +28,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { checkForUpdates } from "./updates/utils";
 import { adminPageTitles } from "@/components/admin-page-titles";
+import { adminSettingAt, resolveSettings } from "@/plugins/app-settings-utils";
 import { SidebarAside, MobileMenuButton } from "@/components/sidebar-aside";
 import { SidebarResizeBoundary } from "@/components/sidebar-resize-boundary";
 import { ShortcutsProvider } from "@/components/shortcuts";
@@ -36,9 +37,7 @@ import { RouteTitle } from "@/components/route-title";
 const primaryOnlyPrefixes = [
   "/agent",
   "/api-keys",
-  "/webhooks",
   "/updates",
-  "/spam-filter",
   "/backups",
   "/branding",
   "/licenses",
@@ -47,6 +46,8 @@ const primaryOnlyPrefixes = [
   "/general",
   "/ai-usage",
 ];
+
+const appSettings = resolveSettings();
 
 /** Reads the plugin list (coworkinc/extensions) and newer versions once per page load: reloading or reopening the tab checks again. */
 function UpdateCheck() {
@@ -77,9 +78,10 @@ export default function DashboardLayout({
   const pathname = usePathname();
   const [query, setQuery] = useState("");
   const assistant = useAssistantPanel();
+  // Core's own screens above; an app's screens say so in what they register.
   const requirePrimary = primaryOnlyPrefixes.some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
-  );
+  ) || adminSettingAt(appSettings, pathname)?.permission === "primary";
 
   const mobileTitleKey = adminPageTitles[pathname];
   const mobileTitle = mobileTitleKey ? t(mobileTitleKey) : undefined;

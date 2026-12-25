@@ -4,6 +4,8 @@ export type SettingsNavItem = {
 	href: string;
 	labelKey: TranslationKey;
 	requiresMailboxAccess?: boolean;
+	/** Name of an app setting's icon (app-setting-icons.ts). */
+	icon?: string;
 	/** Sub pages, shown under the item and opened as `<item>/<id>`. The first one opens with the item. */
 	children?: { id: string; labelKey: TranslationKey; /** Listed only when the administrator has Send as on. */ requiresSendAs?: boolean }[];
 	/** The item is a page of its own, so opening it does not open its first sub page. */
