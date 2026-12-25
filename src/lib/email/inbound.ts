@@ -1,7 +1,7 @@
 import { openAccountMessage } from "@/lib/mail-accounts";
 import { isEmailAppOn } from "@/lib/apps/mail-app";
 import { and, eq, isNotNull } from "drizzle-orm";
-import { emitAfterReceive } from "@/lib/plugins/host";
+import { collectPluginSpamSignals, emitAfterReceive } from "@/lib/plugins/host";
 import { getDb } from "@/db";
 import { messages, outboundJobs, users } from "@/db/schema";
 import { newId } from "@/lib/ids";
@@ -168,6 +168,7 @@ export async function processInboundMessage(
 				strictness: owner?.strictness,
 				message: parsed,
 				intelligenceProvider: new ExternalSpamIntelligenceProvider(intelligence, env.BUCKET),
+				pluginSignals: (event) => collectPluginSpamSignals(env, event),
 			});
 		} catch (error) {
 			spamAnalysisError = error instanceof Error ? error.message.slice(0, 300) : "Spam analysis failed";
