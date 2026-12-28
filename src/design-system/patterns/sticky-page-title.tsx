@@ -32,7 +32,7 @@ export function StickyPageTitle({ root }: { root: HTMLElement | null }) {
 
 	return (
 		<div aria-hidden="true" className="sticky top-0 z-20 h-0 max-md:hidden">
-			{title && (<div className="mx-auto max-w-3xl relative">
+			{title && (<div className="mx-auto max-w-admin relative">
 				<div className=" bg-background pb-3 pt-1 relative z-10">
 					<p className="truncate text-base font-medium text-fg">{title}</p>
 				</div>
