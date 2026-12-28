@@ -128,7 +128,7 @@ export default function DashboardLayout({
                 {mobileTitle && <p aria-hidden="true" className="min-w-0 truncate text-base font-medium text-fg md:hidden">{mobileTitle}</p>}
                 <div className="flex min-w-0 flex-1">
                   <HeaderSearch
-                    formClassName="md:ms-[var(--search-start,0px)] md:me-auto md:max-w-3xl"
+                    formClassName="md:ms-[var(--search-start,0px)] md:me-auto md:max-w-admin"
                     value={query}
                     onChange={setQuery}
                     label={t("admin.search")}
@@ -154,12 +154,11 @@ export default function DashboardLayout({
                   <div className="@container/page flex min-h-0 min-w-0 flex-1">
                     <main ref={setMain} id="main-content" tabIndex={-1} className={clsx("focus:outline-none page-flush min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain max-md:rounded-t-3xl max-md:bg-white max-md:pb-24 pl-4 pr-6 pt-0 pb-6 scrollbar-gutter-stable md:px-8 md:pe-[var(--main-pad,2rem)]", mobileTitle && "max-md:[&_h1]:sr-only")} aria-hidden={assistant.covering} inert={assistant.covering}>
                       <StickyPageTitle root={main} />
-                      <div className="mx-auto w-full max-w-3xl">
+                      <div className="mx-auto w-full max-w-admin">
                         <UpdatesSearchContext.Provider value={{ query: updatesQuery ?? "", setQuery: (text) => setQuery(withUpdatesScope(text)) }}>
                           {children}
                         </UpdatesSearchContext.Provider>
                         {noMatchingSettings && <p role="status" className="py-6 text-sm text-fg-muted">{t("admin.searchNoMatch")}</p>}
-                        <div data-page-action-slot="" />
                       </div>
                     </main>
                   </div>

@@ -654,36 +654,15 @@ button {
 	.launcher-box { animation: none; }
 }
 
-/* A page's primary action (`PagePrimaryAction`): stuck to the bottom right of the content column. */
-[data-page-action-slot] {
-	position: sticky;
-	bottom: 1rem;
-	z-index: 20;
-	display: flex;
-	justify-content: flex-end;
-	pointer-events: none;
-}
-.page-primary-action {
-	pointer-events: auto;
-}
-/* Space above the button when scrolled to the end. */
-[data-page-action-slot]:not(:empty) {
-	margin-top: 1.5rem;
-}
-.page-primary-action button {
-	box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
-}
-[data-assistant-open] {
-	--assistant-width: 390px;
-}
-/* Room for the 3xl column and the right menu: top right of the page, below the top bar. */
-@container page (min-width: 60rem) {
+/* `PageHeader`'s primary action: floats at the bottom right of the screen on phones. */
+@media (max-width: 767px) {
 	.page-primary-action {
 		position: fixed;
-		top: 5.5rem;
-		right: calc(var(--assistant-width, 0px) + 1rem);
+		right: 1rem;
+		bottom: 1rem;
+		z-index: 20;
 	}
 	.page-primary-action button {
-		box-shadow: none;
+		box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
 	}
 }

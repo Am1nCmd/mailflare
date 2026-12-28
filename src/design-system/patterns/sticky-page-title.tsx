@@ -37,7 +37,7 @@ export function StickyPageTitle({ root }: { root: HTMLElement | null }) {
 					<p className="truncate text-base font-medium text-fg">{title}</p>
 				</div>
 
-				<div className="w-full h-1 shadow-sm absolute bottom-0 left-0 mx-auto" />
+				<div className="pointer-events-none absolute inset-x-0 top-full h-4 bg-linear-to-b from-background to-transparent" />
 			</div>
 			)}
 		</div>

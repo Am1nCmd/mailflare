@@ -31,6 +31,8 @@ export { PageHeader, SectionHeading, PanelSection, Section, SectionGroup } from 
 export { IconButton } from "./patterns/icon-button";
 export { Panel } from "./patterns/panel";
 export { Table, TableAction } from "./patterns/table";
+export { ColumnTable } from "./patterns/column-table";
+export { StickyActions } from "./patterns/sticky-actions";
 export { ChoicePicker, Preview } from "./patterns/choice-picker";
 export { InfoHint } from "./patterns/info-hint";
 export { Toolbar, ToolbarButton, ToolbarDivider, ToolbarOverflow } from "./patterns/toolbar";

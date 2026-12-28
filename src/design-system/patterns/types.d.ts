@@ -171,6 +171,28 @@ export type TableProps = ComponentPropsWithoutRef<"table"> & {
 	divided?: boolean;
 };
 
+export type TableColumn<Row> = {
+	key: string;
+	label: string;
+	cell: (row: Row) => ReactNode;
+	right?: boolean;
+	className?: string;
+	/** Not shown until picked in the menu. */
+	hidden?: boolean;
+};
+
+export type ColumnTableProps<Row> = {
+	/** Names the table and its column menu for screen readers. */
+	label: string;
+	menuLabel: string;
+	columns: TableColumn<Row>[];
+	rows: Row[];
+	rowKey: (row: Row) => string;
+	empty: ReactNode;
+};
+
+export type StickyActionsProps = { children: ReactNode; className?: string };
+
 export type TableActionProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "name"> & { label: string; name?: string };
 
 export type EditableRowProps = Pick<InputHTMLAttributes<HTMLInputElement>, "type" | "required" | "maxLength" | "list" | "autoComplete"> & {

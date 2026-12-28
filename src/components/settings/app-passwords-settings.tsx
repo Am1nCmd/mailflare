@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Checkbox, confirmDestructive, Input, SettingRow, Skeleton, Switch, Table, TableAction } from "@/design-system";
+import { Button, Checkbox, confirmDestructive, Input, SettingRow, Skeleton, Switch, Table, TableAction, EmptyState, Panel } from "@/design-system";
 import { useCallback, useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { Download, KeyRound, Plus, Trash2 } from "@/components/icons";
@@ -262,7 +262,7 @@ export function AppPasswordsSettings() {
 						) : !list ? (
 							<SectionRowSkeleton />
 						) : list.appPasswords.length === 0 ? (
-							<p className="text-sm text-fg-muted">{t("appPasswords.empty")}</p>
+							<Panel><EmptyState className="text-sm">{t("appPasswords.empty")}</EmptyState></Panel>
 						) : (
 							<Table className={settingsTableClass}>
 								<thead>

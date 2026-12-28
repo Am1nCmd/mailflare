@@ -26,6 +26,8 @@ export function canonicalSettingsValue(value: string): string {
 	if (value === "inbox/promotions") return "inbox/subscriptions";
 	if (value === "inbox/notifications") return "notifications";
 	if (value === "inbox/import-export") return "import-export";
+	// Up to 0.6.x the bare section opened Password, which is now an item of its own.
+	if (value === "credentials" || value === "connections") return "credentials/password";
 	const [name = "", ...rest] = value.split("/").filter(Boolean);
 	const moved = ALIASES[name];
 	return moved && moved !== name ? [moved, ...rest].join("/") : value;

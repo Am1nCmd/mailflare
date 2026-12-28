@@ -99,6 +99,8 @@ Dropdown with the native `<option>` API.
 | `onChange` | `(event) => void`, reads `event.target.value` |
 | `containerClassName`, `placeholder`, `disabled`, `required`, `name` | |
 | `valuePrefix` | `ReactNode`, shown before the selected label in the closed field only |
+| `chevronClassName`, `chevronBold`, `chevronFill` | Chevron size and style |
+| `variant` | `pill` for page-header pickers: white, no border, dims on hover, tinted while open, shorter inside stuck `StickyActions` |
 | `density` | `compact` for token-based colors and a shorter trigger |
 
 ```tsx
@@ -218,7 +220,7 @@ White rounded container.
 ```
 
 ### PageHeader
-Page `h1`, description and actions, with `mt-6 mb-8` built in. Props: `title`, `description`, `actions`, `primaryAction`, `className`. Put the page's one main button (with any menu that belongs to it) in `primaryAction`: when the page area is at least 60rem wide it sits at the top right (and stays there while the page scrolls), else it sticks to the bottom right of the content column. Other links go in `actions`; never wrap the header.
+Page `h1`, description and actions, with `mt-6 mb-8` built in. Props: `title`, `description`, `actions`, `primaryAction`, `className`. Put the page's one main button (with any menu that belongs to it) in `primaryAction`: it sits at the right of the header, aligned with its bottom; on phones it floats at the bottom right of the screen. Other links go in `actions`; never wrap the header.
 
 ```tsx
 <PageHeader title={t("activity.title")} description={t("activity.description")} />
@@ -330,8 +332,22 @@ Pick one of a few options by its picture (theme, layout). `Preview` draws a tiny
 <ChoicePicker label="Theme" value={theme} onChange={setTheme} options={[{ value: "light", label: "Light", preview: <Preview tone="light" /> }]} />
 ```
 
+### StickyActions
+Controls at the right of the page title that stay at the top while scrolling, beside `StickyPageTitle`. Place before `PageHeader` inside a `relative` element holding the page. Use `Select variant="pill"` in it.
+
+```tsx
+<div className="relative"><StickyActions><Select variant="pill">…</Select></StickyActions><PageHeader title="Sending" />…</div>
+```
+
+### ColumnTable
+`Table` from column definitions: cells never wrap, and with more than three columns a header menu shows or hides them.
+
+```tsx
+<ColumnTable label="Senders" menuLabel="Columns" rows={rows} rowKey={(row) => row.id} empty="No senders." columns={[{ key: "ip", label: "IP", cell: (row) => row.ip }]} />
+```
+
 ### Table, TableAction
-Table for lists of records, shaped like `List` (the /domains look): header bar with rounded top corners, then one white row per record with a small gap between rows. Place it on the page background, not on a white panel. Scrolls sideways on narrow screens (not with `stickyHeader`, which keeps the header row at the top of the scrolling page). Write plain `thead`/`tbody`/`tr`/`th`/`td` inside. Inside a card, `divided` drops the backgrounds and gaps and only draws a line between rows (with `stickyHeader` its header takes the `surface` colour). Group closely related details in one cell. Row actions are `TableAction` (icon button with a tooltip; `name` identifies the row for screen readers).
+Table for lists of records (header words are capitalized and never wrap), shaped like `List` (the /domains look): header bar with rounded top corners, then one white row per record with a small gap between rows. Place it on the page background, not on a white panel. Scrolls sideways on narrow screens (not with `stickyHeader`, which keeps the header row at the top of the scrolling page). Write plain `thead`/`tbody`/`tr`/`th`/`td` inside. Inside a card, `divided` drops the backgrounds and gaps and only draws a line between rows (with `stickyHeader` its header takes the `surface` colour). Group closely related details in one cell. Row actions are `TableAction` (icon button with a tooltip; `name` identifies the row for screen readers).
 ```tsx
 <Table><thead><tr><th>Name</th></tr></thead><tbody><tr><td>Laptop</td></tr></tbody></Table>
 ```
