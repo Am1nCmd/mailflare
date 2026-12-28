@@ -1,3 +1,4 @@
+import { formatTableDate, formatUserDate } from "@/lib/time/utils";
 import { cn } from "@/lib/utils";
 import { Tooltip } from "../primitives/tooltip";
 import { IconButton } from "./icon-button";
@@ -38,6 +39,21 @@ export function TableAction({ label, name, ...props }: TableActionProps) {
 	return (
 		<Tooltip label={label}>
 			<IconButton aria-label={name ? `${label}: ${name}` : label} {...props} />
+		</Tooltip>
+	);
+}
+
+/**
+ * Date in a table cell: the time today, else the day. Hovering shows the full date and time.
+ *
+ * @example
+ * <td><TableDate value={row.createdAt} /></td>
+ */
+export function TableDate({ value }: { value: Date | string | null | undefined }) {
+	if (!value) return <>-</>;
+	return (
+		<Tooltip label={formatUserDate(value, { dateStyle: "full", timeStyle: "medium" })}>
+			<time dateTime={new Date(value).toISOString()}>{formatTableDate(value)}</time>
 		</Tooltip>
 	);
 }

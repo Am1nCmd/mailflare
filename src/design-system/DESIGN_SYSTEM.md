@@ -346,7 +346,9 @@ Controls at the right of the page title that stay at the top while scrolling, be
 <ColumnTable label="Senders" menuLabel="Columns" rows={rows} rowKey={(row) => row.id} empty="No senders." columns={[{ key: "ip", label: "IP", cell: (row) => row.ip }]} />
 ```
 
-### Table, TableAction
+### Table, TableAction, TableDate
+Dates in table cells use `formatTableDate` (`@/lib/time/utils`): time today, `MMM DD` this year, else `MMM DD, YYYY`, unless asked otherwise. `<TableDate value={…} />` adds the full date and time on hover.
+
 Table for lists of records (header words are capitalized and never wrap), shaped like `List` (the /domains look): header bar with rounded top corners, then one white row per record with a small gap between rows. Place it on the page background, not on a white panel. Scrolls sideways on narrow screens (not with `stickyHeader`, which keeps the header row at the top of the scrolling page). Write plain `thead`/`tbody`/`tr`/`th`/`td` inside. Inside a card, `divided` drops the backgrounds and gaps and only draws a line between rows (with `stickyHeader` its header takes the `surface` colour). Group closely related details in one cell. Row actions are `TableAction` (icon button with a tooltip; `name` identifies the row for screen readers).
 ```tsx
 <Table><thead><tr><th>Name</th></tr></thead><tbody><tr><td>Laptop</td></tr></tbody></Table>

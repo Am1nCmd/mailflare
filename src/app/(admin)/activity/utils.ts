@@ -1,6 +1,5 @@
 import { defaultTranslator, type Translator } from "@/lib/i18n/utils";
 import { authFetch } from "@/lib/auth/client";
-import { formatUserDate } from "@/lib/time/utils";
 import type { ActivityLog, ActivityMetadata } from "./types";
 
 export async function fetchActivity(): Promise<ActivityLog[]> {
@@ -8,13 +7,6 @@ export async function fetchActivity(): Promise<ActivityLog[]> {
 	const json = (await res.json()) as { activities?: ActivityLog[]; error?: string };
 	if (!res.ok) throw new Error(json.error ?? "Failed to load activity");
 	return json.activities ?? [];
-}
-
-export function formatActivityDate(value: string): string {
-	return formatUserDate(value, {
-		dateStyle: "medium",
-		timeStyle: "short",
-	});
 }
 
 export function getActivityLabel(action: string, t: Translator = defaultTranslator): string {
@@ -30,4 +22,9 @@ export function getActivityMetadata(log: ActivityLog): ActivityMetadata {
 	} catch {
 		return {};
 	}
+}
+
+/** "City, Country" from whichever parts are known, else "-". Cloudflare sends XX or T1 for an unknown country. */
+export function getActivityLocation({ city, country }: ActivityMetadata): string {
+	return [city, country === "XX" || country === "T1" ? null : country].filter(Boolean).join(", ") || "-";
 }

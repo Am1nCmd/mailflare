@@ -1,5 +1,6 @@
 "use client";
 
+import { formatTableDate } from "@/lib/time/utils";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useRef, useState } from "react";
 import { AlertTriangle, Cloud, Pencil, Plus, Trash2 } from "@/components/icons";
@@ -200,8 +201,8 @@ export function PasskeySettings() {
 										)}
 									</span>
 								</td>
-								<td className="whitespace-nowrap text-fg-muted">{new Date(passkey.createdAt).toLocaleDateString()}</td>
-								<td className="whitespace-nowrap text-fg-muted">{passkey.lastUsedAt ? new Date(passkey.lastUsedAt).toLocaleString() : t("passkey.neverUsedShort")}</td>
+								<td className="whitespace-nowrap text-fg-muted">{formatTableDate(passkey.createdAt)}</td>
+								<td className="whitespace-nowrap text-fg-muted">{passkey.lastUsedAt ? formatTableDate(passkey.lastUsedAt) : t("passkey.neverUsedShort")}</td>
 								<td className="whitespace-nowrap text-right">
 									<TableAction
 										label={t("common.edit")}
