@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 import { build, transform } from "esbuild";
 import { pluginFolders } from "./plugin-dirs.mjs";
 import { checkMigrationFiles, readMigrationFiles } from "./plugin-migration-files.mjs";
-import { ALWAYS_BUILT, buildDatabaseDriver, dependencyMap, importViolation, oldNameMap, orderByDependencies, parseListFile, patchesGlobals, PLUGIN_ORGANIZATION, renameDependencies, requiredPluginProblems, scanCorePaths, schemaTableNames, selectPlugins, storageRequired, validateAppPaths, validateSettingAddresses, validateListVersions, validateOwnedTables, validateSdkRanges } from "./resolve-plugins-utils.mjs";
+import { ALWAYS_BUILT, buildDatabaseDriver, dependencyMap, importViolation, oldNameMap, orderByDependencies, parseListFile, patchesGlobals, PLUGIN_ORGANIZATION, renameDependencies, requiredPluginProblems, scanCorePaths, schemaTableNames, selectPlugins, storageRequired, validateAppPaths, validateSettingAddresses, validateListVersions, withDependencies, withMinimumVersions, keepPreviousProviders, validateOwnedTables, validateSdkRanges, pluginOwners } from "./resolve-plugins-utils.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const readJson = (path) => JSON.parse(readFileSync(path, "utf8"));
@@ -137,6 +137,10 @@ async function main() {
 	}
 	const coreVersion = readJson(join(root, "package.json")).version;
 	validateSdkRanges(catalog, readJson(join(root, "src", "plugins", "sdk", "package.json")).version);
+	if (list?.entries.length) {
+		list.entries = withDependencies(withMinimumVersions(keepPreviousProviders(list.entries, list.disabled)), catalog, list.disabled);
+		list.plugins = list.entries.map((entry) => entry.id);
+	}
 	validateListVersions(catalog, list?.entries, { checkoutsWin: !process.env.CI });
 	const preset = process.env.MAILFLARE_PLUGINS_PRESET?.trim() || undefined;
 	const { ids, warnings } = selectPlugins({ catalog, list, preset, coreVersion, required: await requiredPlugins(catalog) });
@@ -164,6 +168,9 @@ export const plugins: PluginDefinition[] = [${selected.map((plugin) => identifie
 import type { PluginUi } from "@mailflare/plugin-sdk/ui";
 ${withUi.map((plugin) => `import ${identifier(plugin.id)} from "${plugin.package}/ui";\n`).join("")}
 export const pluginUis: PluginUi[] = [${withUi.map((plugin) => identifier(plugin.id)).join(", ")}];
+
+/** The app each of those plugins belongs to; a plugin without one is left out. */
+export const pluginApps: Record<string, string> = ${JSON.stringify(pluginOwners(withUi, selected))};
 `);
 	const drivers = selected.filter((plugin) => plugin.databaseDriver);
 	writeFileSync(join(output, "generated-db.ts"), `// Written by scripts/resolve-plugins.mjs. Database connectors, loaded before any plugin host exists.

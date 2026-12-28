@@ -21,7 +21,7 @@ import { importContacts } from "../extensions/plugin-app-contacts/src/system/lib
 import { exportDatabaseRecords, restoreDatabaseRecords } from "@/lib/backups/export";
 import { restoreWithChoices } from "@/lib/backups/restore-service";
 import { getSearchIndexStatus } from "@/lib/search/index-admin";
-import { recordReputationObservation } from "@/lib/spam/repository";
+import { recordReputationObservation } from "../extensions/plugin-email-spamlite/src/repository";
 import { isUniqueConstraintError } from "@/lib/database-errors";
 import { listSubscriptions } from "../extensions/plugin-app-email/src/system/lib/promotions/subscriptions";
 import { runPromotionsBackfill, selectBackfillCandidates } from "../extensions/plugin-app-email/src/system/lib/promotions/backfill";

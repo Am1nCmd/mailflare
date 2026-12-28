@@ -12,7 +12,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { fetchPinnedPlugins, linkPlugins } from "./fetch-plugins-utils.mjs";
 import { pluginFolders } from "./plugin-dirs.mjs";
-import { checkoutMismatches, outdatedCheckouts, parseListFile, pluginDownloads, requiredDownloads } from "./resolve-plugins-utils.mjs";
+import { checkoutMismatches, outdatedCheckouts, parseListFile, pluginDownloads, requiredDownloads, withDependencies, withMinimumVersions, keepPreviousProviders } from "./resolve-plugins-utils.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const listPath = join(root, "mailflare.config.json");
@@ -24,9 +24,12 @@ if (!existsSync(extensionsDir) && lstatSync(oldDir, { throwIfNoEntry: false })?.
 	console.log("Renamed packages/ to extensions/, where plugins live now.");
 }
 let entries = [];
+let disabled = [];
 if (existsSync(listPath)) {
 	try {
-		entries = parseListFile(readFileSync(listPath, "utf8")).entries;
+		const list = parseListFile(readFileSync(listPath, "utf8"));
+		disabled = list.disabled ?? [];
+		entries = withMinimumVersions(keepPreviousProviders(list.entries, disabled));
 	} catch (error) {
 		console.warn(`mailflare.config.json is unreadable, downloading no plugins: ${error.message}`);
 	}
@@ -50,6 +53,15 @@ try {
 	const wanted = Object.entries(pins).map(([id, pin]) => `${id} ${pin.version} (${pin.repo})`).join(", ");
 	console.error(`Could not download the plugins mailflare.config.json lists: ${wanted}. ${error.message.split("\n")[0]}`);
 	process.exit(1);
+}
+// A default or required plugin outside the starter set is only known once the plugins asking for it are here.
+if (entries.length) {
+	const manifests = pluginFolders(root).filter(({ manifest }) => manifest.mailflare?.id).map(({ manifest }) => ({ ...manifest.mailflare, version: manifest.version }));
+	const extra = withDependencies(entries, manifests, disabled).filter((entry) => !(entry.id in pins) && !checkouts.has(entry.id));
+	if (extra.length) {
+		Object.assign(pins, Object.fromEntries(extra.map((entry) => [entry.id, { repo: entry.repo, version: entry.version }])));
+		for (const [what, ids] of Object.entries(fetchPinnedPlugins({ root, pins }))) changed[what] = [...new Set([...(changed[what] ?? []), ...ids])];
+	}
 }
 for (const [what, ids] of Object.entries(changed)) if (ids.length) console.log(`Plugins ${what}: ${ids.join(", ")}`);
 // Plugins' npm dependencies: the default ones are in Mailflare's own package.json, so `npm ci` installed them; anything

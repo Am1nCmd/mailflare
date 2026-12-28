@@ -92,7 +92,9 @@ Mailflare's own apps keep small files in `src/app` that open their screens; they
 
 ## Judging incoming mail
 
-A plugin with the `messages:content` capability may implement `email:spamSignals`. It is given the subject, From, Reply-To, text, HTML and the attachment names and types of an incoming message, and returns a list of `{ id, score, reason, metadata? }`. Mailflare prefixes each id with the plugin id, reads at most 10 signals, and keeps a plugin's total between -10 and +40. It waits at most 5 seconds; a plugin that fails or is slow adds nothing, and mail is delivered either way. The hook is not called when the account has spam protection off or the sender is blocked. Added in plugin SDK 1.1.0.
+A plugin with the `messages:content` capability may implement `email:spamSignals`. It is given the subject, From, Reply-To, text, HTML and the attachment names and types of an incoming message, and returns a list of `{ id, score, reason, metadata? }`. Mailflare prefixes each id with the plugin id, reads at most 10 signals, and keeps a plugin's total between -10 and +40. It waits at most 5 seconds; a plugin that fails or is slow adds nothing, and mail is delivered either way. The hook is not called when the account has spam protection off or the sender is blocked. Added in plugin SDK 1.1.0; `mailboxId` in 1.2.0.
+
+The same capability allows `email:spamFeedback`, called after someone marks a received message "Spam" or "Not spam" (once per change, not per click). It is given the message and mailbox ids, the choice, subject, From, text, HTML and the ids and points of the signals the message arrived with. Added in plugin SDK 1.2.0.
 
 ## A mail service, a database or file storage
 
