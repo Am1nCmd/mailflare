@@ -10,6 +10,15 @@ export type AdminNavApp = {
 	entries: ResolvedSetting[];
 };
 
+/** A plugin with an admin settings page of its own. */
+export type AdminNavPlugin = { id: string; title: string; app?: string };
+
+export type AdminNavItemSource = AdminNavApp & {
+	plugins: AdminNavPlugin[];
+	/** The row opens its only screen. An app with a plugin page always lists them. */
+	single: boolean;
+};
+
 export type AdminAppLink = { href: string; label: string };
 
 export type AdminAppNavItemProps = {

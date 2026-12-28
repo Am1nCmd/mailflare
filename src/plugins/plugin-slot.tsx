@@ -12,6 +12,13 @@ export function usePluginSettingsPages(): { id: string; title: string; descripti
 	return filled.filter((ui) => enabled.has(ui.id)).map((ui) => ({ id: ui.id, title: ui.settings?.title ?? ui.id, description: ui.settings?.description, bare: ui.settings?.bare, app: pluginApps[ui.id] }));
 }
 
+/** The enabled plugins that have their own admin settings page. */
+export function useAdminPluginPages(): { id: string; title: string; app?: string }[] {
+	const filled = pluginUis.filter((ui) => ui.slots["admin.plugins"]);
+	const enabled = useEnabledPlugins(filled.length > 0);
+	return filled.filter((ui) => enabled.has(ui.id)).map((ui) => ({ id: ui.id, title: ui.settings?.title ?? ui.id, app: pluginApps[ui.id] }));
+}
+
 /**
  * Places the UI of every enabled plugin that fills this slot. `only` limits it to one plugin, for slots whose
  * props belong to a single plugin. `fallback` shows while no enabled plugin fills the slot.

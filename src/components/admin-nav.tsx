@@ -23,7 +23,8 @@ import { maySee, useAppSettings, useGeneralSettingsApps } from "@/plugins/use-ap
 import { builtApps } from "@/plugins/generated-apps";
 import { AdminAppNavItem } from "./admin-app-nav";
 import type { AdminAppNavItemProps } from "./admin-app-nav-types";
-import { groupSettingsByApp } from "./admin-app-nav-utils";
+import { adminAppItems } from "./admin-app-nav-utils";
+import { useAdminPluginPages } from "@/plugins/plugin-slot";
 import { NavItem } from "./components-nav";
 import { NavSectionHeader, useSectionOpen } from "./nav-section-header";
 import { SidebarFooter } from "./sidebar-footer";
@@ -98,19 +99,26 @@ export function AdminNav({ className, query }: { className?: string; query: stri
   // The General screen holds nothing of its own: it is listed while an app release still has its switches there.
   const hasGeneral = useGeneralSettingsApps().length > 0;
 
-  // Each app comes below the API keys: its logo and name, with its screens in a list when it has more than one.
-  const appItems = groupSettingsByApp(appSettings.filter((entry) => maySee(entry, user)), builtApps)
+  const pluginPages = useAdminPluginPages();
+
+  // Each app comes below the API keys: its logo and name, with its screens and its plugins' in a list when it has more than one.
+  const appItems = adminAppItems(appSettings.filter((entry) => maySee(entry, user)), user?.isPrimaryAdmin ? pluginPages : [], builtApps)
     .map((app): AdminAppNavItemProps => {
       const label = t(app.labelKey as TranslationKey);
       return {
         id: app.id,
         label,
         image: app.image,
-        single: app.entries.length === 1,
+        single: app.single,
         searching,
-        links: app.entries
-          .filter((entry) => matchesAdminSearch(query, entry.target, [t(entry.label as TranslationKey), label], t, entry.search))
-          .map((entry) => ({ href: entry.target, label: t(entry.label as TranslationKey) })),
+        links: [
+          ...app.entries
+            .filter((entry) => matchesAdminSearch(query, entry.target, [t(entry.label as TranslationKey), label], t, entry.search))
+            .map((entry) => ({ href: entry.target, label: t(entry.label as TranslationKey) })),
+          ...app.plugins
+            .filter((plugin) => matchesAdminSearch(query, `/admin/plugins/${plugin.id}`, [plugin.title, label], t))
+            .map((plugin) => ({ href: `/admin/plugins/${plugin.id}`, label: plugin.title })),
+        ],
       };
     })
     .filter((app) => app.links.length > 0);

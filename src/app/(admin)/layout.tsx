@@ -45,6 +45,7 @@ const primaryOnlyPrefixes = [
   "/audit-logs",
   "/general",
   "/ai-usage",
+  "/admin/plugins",
 ];
 
 const appSettings = resolveSettings();

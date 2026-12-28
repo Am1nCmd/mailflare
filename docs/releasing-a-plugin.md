@@ -82,6 +82,8 @@ An app is found by Mailflare from its own `package.json` and `mailflare.config.j
 | `children`, `mainPage` | User only: sub pages of the entry |
 | `address` | Only for an address Mailflare already serves for this app. Leave it out: the screen is then at `/admin/apps/<id>/general`, or `?settings=apps/<id>/general` |
 
+**Admin page of a plugin that is not an app.** `exports["./ui"]` fills the `admin.plugins` slot and names the page in `settings.title`. It is listed under the app the plugin requires, at `/admin/plugins/<id>`, for the primary admin. Set `sdk` to `^1.3.0`.
+
 An app's `admin/…` and `settings/…` screens are drawn inside Mailflare's admin page and settings window, without the app's `layout`. An older Mailflare ignores the field, so set `mailflare` in the manifest to a version that has it if the app needs these screens.
 
 **API.** `exports["./routes"]` is a file whose default export maps a path below `/api` to a module of handlers (`GET`, `POST`, …): `"notes-api/items/[id]": itemRoute`. The path must be inside one of the `routes` folders. Each handler checks who is asking itself, like any Mailflare route; a switched-off app answers 404 for all of them.
