@@ -92,6 +92,32 @@ An app's `admin/…` and `settings/…` screens are drawn inside Mailflare's adm
 
 Mailflare's own apps keep small files in `src/app` that open their screens; they are not needed for a new app.
 
+## Activity types
+
+A plugin can add kinds of activity to Admin → Activity (needs `"sdk": "^1.4.0"`). Each one is **off** until the primary administrator switches it on.
+
+Register them:
+
+```ts
+registers: {
+	activities: [{ type: "drive.link_created", label: "Public link created" }],
+}
+```
+
+`type` is dotted and lower case, and starts with your plugin's area. A name already used by Mailflare or another plugin is ignored. `label` is plain text or a core translation key; `description` is optional.
+
+Record one after the action succeeded:
+
+```ts
+import { recordActivity } from "@mailflare/plugin-sdk/host/lib/activity/record";
+
+await recordActivity(env, { type: "drive.link_created", actorUserId: user.id, metadata: { fileName: item.name }, request });
+```
+
+Nothing is written while the switch is off, and the call never throws. `request` adds the location and device. Metadata may hold ids, counts, file names, domain names, mailbox addresses, account emails, key or webhook names and role names. Never subjects or bodies, file contents, event titles, contact details, secrets, tokens, key values or link addresses.
+
+To show your switches on your settings screen, render `<ActivitySwitches app="<your id>" />` from `@mailflare/plugin-sdk/host/components/activity/activity-switches`. They are also all listed under Admin → Activity → Activity settings.
+
 ## Judging incoming mail
 
 A plugin with the `messages:content` capability may implement `email:spamSignals`. It is given the subject, From, Reply-To, text, HTML and the attachment names and types of an incoming message, and returns a list of `{ id, score, reason, metadata? }`. Mailflare prefixes each id with the plugin id, reads at most 10 signals, and keeps a plugin's total between -10 and +40. It waits at most 5 seconds; a plugin that fails or is slow adds nothing, and mail is delivered either way. The hook is not called when the account has spam protection off or the sender is blocked. Added in plugin SDK 1.1.0; `mailboxId` in 1.2.0.

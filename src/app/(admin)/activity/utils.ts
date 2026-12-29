@@ -1,3 +1,4 @@
+import type { TranslationKey } from "@/lib/i18n/types";
 import { defaultTranslator, type Translator } from "@/lib/i18n/utils";
 import { authFetch } from "@/lib/auth/client";
 import type { ActivityLog, ActivityMetadata } from "./types";
@@ -9,10 +10,14 @@ export async function fetchActivity(): Promise<ActivityLog[]> {
 	return json.activities ?? [];
 }
 
-export function getActivityLabel(action: string, t: Translator = defaultTranslator): string {
+export function getActivityLabel({ action, label }: Pick<ActivityLog, "action" | "label">, t: Translator = defaultTranslator): string {
 	if (action === "auth.login") return t("activity.login");
 	if (action === "auth.logout") return t("activity.logout");
-	return action;
+	// A switch that covers several actions names each one; otherwise the type's own name says it.
+	const key = `activity.action.${action}` as TranslationKey;
+	const named = t(key);
+	if (named !== key) return named;
+	return label ? t(label as TranslationKey) : action;
 }
 
 export function getActivityMetadata(log: ActivityLog): ActivityMetadata {
