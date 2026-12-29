@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { useLanguage } from "@/components/language-provider";
-import { Section, SectionGroup, SettingRow, Skeleton, Switch } from "@/design-system";
+import { Panel, Section, SectionGroup, SectionHeading, Skeleton, SwitchRow } from "@/design-system";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import type { TranslationKey } from "@/lib/i18n/types";
 import type { ActivitySwitchChange, ActivitySwitchItem } from "./types";
@@ -23,6 +23,8 @@ export function ActivitySwitches({ app }: { app?: string }) {
 	const query = useQuery({ queryKey: KEY, queryFn: fetchActivitySwitches, enabled: allowed });
 	const save = useMutation({
 		mutationFn: saveActivitySwitch,
+		// One after another, so quick clicks end on the last one.
+		scope: { id: "activity-switches" },
 		onMutate: async (change: ActivitySwitchChange) => {
 			await queryClient.cancelQueries({ queryKey: KEY });
 			setOn(change);
@@ -31,7 +33,11 @@ export function ActivitySwitches({ app }: { app?: string }) {
 			setOn({ type: change.type, on: !change.on });
 			toast.error(error instanceof Error ? error.message : t("activity.switches.saveFailed"));
 		},
-		onSuccess: () => queryClient.invalidateQueries({ queryKey: ["activity"] }),
+		onSuccess: (_saved, change) => {
+			const label = query.data?.find((item) => item.type === change.type)?.label ?? change.type;
+			toast.success(t(change.on ? "activity.switches.turnedOn" : "activity.switches.turnedOff", { label: t(label as TranslationKey) }), { id: `activity-${change.type}` });
+			return queryClient.invalidateQueries({ queryKey: ["activity"] });
+		},
 	});
 
 	function setOn(change: ActivitySwitchChange) {
@@ -47,20 +53,31 @@ export function ActivitySwitches({ app }: { app?: string }) {
 	const rows = (list: ActivitySwitchItem[]) => (
 		<div className="divide-y divide-line-subtle">
 			{list.map((item) => (
-				<SettingRow key={item.type} label={t(item.label as TranslationKey)} htmlFor={`activity-${item.type}`} description={item.description ? t(item.description as TranslationKey) : undefined}>
-					<Switch id={`activity-${item.type}`} checked={item.on} onCheckedChange={(on: boolean) => save.mutate({ type: item.type, on })} />
-				</SettingRow>
+				<SwitchRow
+					key={item.type}
+					id={`activity-${item.type}`}
+					label={t(item.label as TranslationKey)}
+					info={item.description ? t(item.description as TranslationKey) : undefined}
+					checked={item.on}
+					onCheckedChange={(on) => save.mutate({ type: item.type, on })}
+				/>
 			))}
 		</div>
 	);
 
+	const groups = groupActivitySwitches(items);
 	return (
 		<div className="space-y-2">
-			<SectionGroup>
-				{app
-					? <Section title={t("activity.switches.title")}>{rows(items)}</Section>
-					: groupActivitySwitches(items).map(([group, list]) => <Section key={group} title={activityGroupName(group, t)}>{rows(list)}</Section>)}
-			</SectionGroup>
+			{app && groups.length === 1 ? (
+				<section className="space-y-4">
+					<SectionHeading title={t("activity.switches.title")} />
+					<Panel>{rows(items)}</Panel>
+				</section>
+			) : (
+				<SectionGroup title={app ? t("activity.switches.title") : undefined}>
+					{groups.map(([group, list]) => <Section key={group} title={activityGroupName(group, t)}>{rows(list)}</Section>)}
+				</SectionGroup>
+			)}
 			<p className="text-sm text-fg-muted">{t("activity.switches.hint")}</p>
 		</div>
 	);

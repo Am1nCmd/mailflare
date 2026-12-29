@@ -3,7 +3,7 @@ import type { TranslationKey } from "@/lib/i18n/types";
 import type { Translator } from "@/lib/i18n/utils";
 import type { ActivitySwitchChange, ActivitySwitchItem } from "./types";
 
-const CORE_GROUPS = ["signins", "security", "accounts", "admin", "email", "assistant"];
+const CORE_GROUPS = ["signins", "security", "accounts", "admin", "email", "email_admin", "assistant"];
 
 export async function fetchActivitySwitches(): Promise<ActivitySwitchItem[]> {
 	const response = await authFetch("/api/activity/settings", { cache: "no-store" });

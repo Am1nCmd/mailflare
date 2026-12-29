@@ -24,7 +24,7 @@ export {
 	DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent,
 } from "./patterns/dropdown-menu";
 export { Alert, InfoRow, EmptyState, Spinner, ProgressBar } from "./patterns/feedback";
-export { Field, SettingRow } from "./patterns/field";
+export { Field, SettingRow, SwitchRow } from "./patterns/field";
 export { EditableRow } from "./patterns/editable-row";
 export { StickyPageTitle } from "./patterns/sticky-page-title";
 export { PageHeader, SectionHeading, PanelSection, Section, SectionGroup } from "./patterns/heading";

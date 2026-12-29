@@ -40,6 +40,17 @@ export type SettingRowProps = {
 	className?: string;
 };
 
+export type SwitchRowProps = {
+	id: string;
+	label: ReactNode;
+	/** Detail behind an info icon beside the label. */
+	info?: string;
+	checked: boolean;
+	onCheckedChange: (checked: boolean) => void;
+	disabled?: boolean;
+	className?: string;
+};
+
 export type FieldProps = {
 	label: ReactNode;
 	htmlFor: string;

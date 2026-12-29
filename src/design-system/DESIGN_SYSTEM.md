@@ -260,6 +260,12 @@ One setting as two columns: label and description left, control (input, select, 
 
 Pass `wide` when the control (such as a textarea) should fill its column.
 
+### SwitchRow
+One on/off setting on a single line, for lists of switches: label left, small switch right, centred. The row dims on hover and a click anywhere on it flips the switch. Props: `id`, `label`, `info` (behind an info icon), `checked`, `onCheckedChange`, `disabled`, `className`. Wrap several rows in `divide-y divide-line-subtle`.
+```tsx
+<SwitchRow id="log-sent" label="Email sent" info="Logs every email sent." checked={on} onCheckedChange={setOn} />
+```
+
 ### EditableRow
 A `SettingRow` for text: shows the value with an edit button; editing gives a field with Save and Cancel. `onSave` may reject to keep the row open with the message. `multiline` for a textarea.
 ```tsx
