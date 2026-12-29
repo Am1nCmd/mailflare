@@ -62,10 +62,10 @@ export const COMMUNITY_REPOSITORY_PREFIX = "coworkinc-";
  * Mailflare should ship.
  */
 export const DEFAULT_PLUGINS = Object.fromEntries([
-	"app-booking", "app-calls", "app-launcher", "calls-cloudflare", "calls-jitsi", "email-client",
 	"db-d1", "db-libsql", "db-mysql", "db-neon", "db-pglite", "db-planetscale", "db-postgres", "db-postgres-js",
-	"email-cloudflare", "email-imap", "email-notes", "email-resend", "email-ses", "email-smtp", "email-unified-inbox", "storage-r2",
-].map((id) => [id, "1.0.0"]).concat([["app-calendar", "1.1.0"], ["app-contacts", "1.1.0"], ["app-drive", "1.1.0"], ["app-email", "1.1.0"], ["email-tracking", "1.0.1"], ["storage-s3", "0.1.0"], ["email-spamml", "0.2.1"], ["email-spamlite", "0.1.0"]]));
+	"email-cloudflare", "email-imap", "email-resend", "email-ses", "email-smtp", "email-unified-inbox", "storage-r2",
+	"calls-cloudflare", "calls-jitsi",
+].map((id) => [id, "1.0.1"]).concat([["email-notes", "1.0.0"], ["app-calls", "1.0.2"], ["app-launcher", "1.0.2"], ["app-booking", "1.1.0"], ["app-calendar", "1.1.0"], ["app-contacts", "1.1.0"], ["app-drive", "1.1.0"], ["app-email", "1.1.0"], ["email-client", "1.1.0"], ["email-tracking", "1.1.0"], ["storage-s3", "0.1.0"], ["email-spamml", "0.2.1"], ["email-spamlite", "0.1.0"]]));
 
 /**
  * The config of an installation that has no `mailflare.config.json` of its own. A file, when there is one, replaces it
@@ -74,30 +74,31 @@ export const DEFAULT_PLUGINS = Object.fromEntries([
 export const DEFAULT_CONFIG = {
 	entry: "app-launcher",
 	plugins: {
-		"email-client": "1.0.0",
+		"email-client": "1.1.0",
 		"app-launcher": "1.0.2",
-		"app-booking": "1.0.2",
-		"app-calendar": "1.0.2",
+		"app-booking": "1.1.0",
+		"app-calendar": "1.1.0",
 		"app-calls": "1.0.2",
-		"app-contacts": "1.0.2",
-		"app-drive": "1.0.3",
-		"app-email": "1.0.4",
-		"calls-cloudflare": "1.0.0",
-		"db-d1": "1.0.0",
-		"db-libsql": "1.0.0",
-		"db-mysql": "1.0.0",
-		"db-neon": "1.0.0",
-		"db-pglite": "1.0.0",
-		"db-planetscale": "1.0.0",
-		"db-postgres": "1.0.0",
-		"db-postgres-js": "1.0.0",
-		"email-cloudflare": "1.0.0",
+		"app-contacts": "1.1.0",
+		"app-drive": "1.1.0",
+		"app-email": "1.1.0",
+		"calls-cloudflare": "1.0.1",
+		"db-d1": "1.0.1",
+		"db-libsql": "1.0.1",
+		"db-mysql": "1.0.1",
+		"db-neon": "1.0.1",
+		"db-pglite": "1.0.1",
+		"db-planetscale": "1.0.1",
+		"db-postgres": "1.0.1",
+		"db-postgres-js": "1.0.1",
+		"email-cloudflare": "1.0.1",
 		"email-notes": "1.0.0",
-		"email-unified-inbox": "1.0.0",
-		"email-resend": "1.0.0",
-		"email-ses": "1.0.0",
-		"storage-r2": "1.0.0",
-		"email-tracking": "1.0.1",
+		"email-spamml": "0.2.1",
+		"email-unified-inbox": "1.0.1",
+		"email-resend": "1.0.1",
+		"email-ses": "1.0.1",
+		"storage-r2": "1.0.1",
+		"email-tracking": "1.1.0",
 	},
 };
 export const DEFAULT_CONFIG_TEXT = `${JSON.stringify(DEFAULT_CONFIG, null, "\t")}\n`;
