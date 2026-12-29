@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 import { build, transform } from "esbuild";
 import { pluginFolders } from "./plugin-dirs.mjs";
 import { checkMigrationFiles, readMigrationFiles } from "./plugin-migration-files.mjs";
-import { ALWAYS_BUILT, buildDatabaseDriver, dependencyMap, importViolation, oldNameMap, orderByDependencies, parseListFile, patchesGlobals, PLUGIN_ORGANIZATION, renameDependencies, requiredPluginProblems, scanCorePaths, schemaTableNames, selectPlugins, storageRequired, validateAppPaths, validateSettingAddresses, validateListVersions, withDependencies, withMinimumVersions, keepPreviousProviders, validateOwnedTables, validateSdkRanges, pluginOwners } from "./resolve-plugins-utils.mjs";
+import { ALWAYS_BUILT, buildDatabaseDriver, DEFAULT_CONFIG_TEXT, dependencyMap, importViolation, oldNameMap, orderByDependencies, parseListFile, patchesGlobals, PLUGIN_ORGANIZATION, renameDependencies, requiredPluginProblems, scanCorePaths, schemaTableNames, selectPlugins, storageRequired, validateAppPaths, validateSettingAddresses, validateListVersions, withDependencies, withMinimumVersions, keepPreviousProviders, validateOwnedTables, validateSdkRanges, pluginOwners } from "./resolve-plugins-utils.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const readJson = (path) => JSON.parse(readFileSync(path, "utf8"));
@@ -127,13 +127,11 @@ async function main() {
 	for (const plugin of catalog) checkMigrationFiles(plugin, migrationFiles.get(plugin.id), coreTables);
 	const listPath = join(root, "mailflare.config.json");
 	let list = null;
-	if (existsSync(listPath)) {
-		try {
-			list = parseListFile(readFileSync(listPath, "utf8"));
-		} catch (error) {
-			// An unreadable list builds everything rather than removing a feature.
-			console.warn(`mailflare.config.json is unreadable, building every plugin: ${error.message}`);
-		}
+	try {
+		list = parseListFile(existsSync(listPath) ? readFileSync(listPath, "utf8") : DEFAULT_CONFIG_TEXT);
+	} catch (error) {
+		// An unreadable list builds everything rather than removing a feature.
+		console.warn(`mailflare.config.json is unreadable, building every plugin: ${error.message}`);
 	}
 	const coreVersion = readJson(join(root, "package.json")).version;
 	validateSdkRanges(catalog, readJson(join(root, "src", "plugins", "sdk", "package.json")).version);

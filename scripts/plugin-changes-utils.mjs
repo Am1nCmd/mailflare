@@ -3,7 +3,7 @@
  * One implementation for the Admin screen (which shows the file to copy by hand), the server (which sends the change to
  * the GitHub Action) and the Action itself (scripts/apply-plugin-changes.mjs), so all three agree. Pure.
  */
-import { DEFAULT_PLUGINS, KEPT_PROVIDERS, keepPreviousProviders, listEntry, PLUGIN_ORGANIZATION } from "./resolve-plugins-utils.mjs";
+import { DEFAULT_CONFIG_TEXT, DEFAULT_PLUGINS, KEPT_PROVIDERS, keepPreviousProviders, listEntry, PLUGIN_ORGANIZATION } from "./resolve-plugins-utils.mjs";
 
 const MAX_CHANGES = 100;
 const NAME = /^(?:[\w.-]+\/)?[a-z0-9][a-z0-9-]*$/;
@@ -55,7 +55,7 @@ const older = (a, b) => a.localeCompare(b, "en", { numeric: true }) < 0;
  * owner). Returns the new text and the list.
  */
 export function applyChanges(text, changes, organization = PLUGIN_ORGANIZATION) {
-	let data = {};
+	let data = JSON.parse(DEFAULT_CONFIG_TEXT);
 	if (text) {
 		try {
 			data = JSON.parse(text);

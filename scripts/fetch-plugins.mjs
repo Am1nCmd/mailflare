@@ -12,7 +12,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { fetchPinnedPlugins, linkPlugins } from "./fetch-plugins-utils.mjs";
 import { pluginFolders } from "./plugin-dirs.mjs";
-import { checkoutMismatches, outdatedCheckouts, parseListFile, pluginDownloads, requiredDownloads, withDependencies, withMinimumVersions, keepPreviousProviders } from "./resolve-plugins-utils.mjs";
+import { checkoutMismatches, DEFAULT_CONFIG_TEXT, outdatedCheckouts, parseListFile, pluginDownloads, requiredDownloads, withDependencies, withMinimumVersions, keepPreviousProviders } from "./resolve-plugins-utils.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const listPath = join(root, "mailflare.config.json");
@@ -25,14 +25,12 @@ if (!existsSync(extensionsDir) && lstatSync(oldDir, { throwIfNoEntry: false })?.
 }
 let entries = [];
 let disabled = [];
-if (existsSync(listPath)) {
-	try {
-		const list = parseListFile(readFileSync(listPath, "utf8"));
-		disabled = list.disabled ?? [];
-		entries = withMinimumVersions(keepPreviousProviders(list.entries, disabled));
-	} catch (error) {
-		console.warn(`mailflare.config.json is unreadable, downloading no plugins: ${error.message}`);
-	}
+try {
+	const list = parseListFile(existsSync(listPath) ? readFileSync(listPath, "utf8") : DEFAULT_CONFIG_TEXT);
+	disabled = list.disabled ?? [];
+	entries = withMinimumVersions(keepPreviousProviders(list.entries, disabled));
+} catch (error) {
+	console.warn(`mailflare.config.json is unreadable, downloading no plugins: ${error.message}`);
 }
 const checkouts = new Map(pluginFolders(root).filter(({ checkout, manifest }) => checkout && manifest.mailflare?.id).map(({ manifest, name }) => [manifest.mailflare.id, { version: manifest.version, name }]));
 const mismatches = checkoutMismatches(entries, checkouts);
@@ -42,7 +40,7 @@ if (mismatches.length && process.env.CI) {
 }
 if (checkouts.size) {
 	console.log(`Using your development folders for: ${[...checkouts].map(([id, { version }]) => `${id} ${version}`).join(", ")}`);
-	for (const line of outdatedCheckouts(checkouts, [entries, committedEntries()])) console.warn(line);
+	for (const line of outdatedCheckouts(checkouts, [entries, parseListFile(DEFAULT_CONFIG_TEXT).entries])) console.warn(line);
 }
 const pins = pluginDownloads(entries, checkouts, undefined, undefined, requiredDownloads(process.env));
 let changed;
@@ -77,12 +75,3 @@ if (missing.length) {
 }
 // After the install, which removes links it does not know about.
 linkPlugins(root);
-
-/** The list as last committed: it brings the newest official versions, while the file itself is the installation's own copy. */
-function committedEntries() {
-	try {
-		return parseListFile(execFileSync("git", ["show", "HEAD:mailflare.config.json"], { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] })).entries;
-	} catch {
-		return [];
-	}
-}
