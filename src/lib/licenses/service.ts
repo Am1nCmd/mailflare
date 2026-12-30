@@ -76,6 +76,7 @@ async function updateLicenseFromPaymug(
 	licenseKey: string,
 	instanceUrl: string,
 	requestedPlan?: Exclude<LicensePlan, "community">,
+	preferredPlan?: Exclude<LicensePlan, "community">,
 ): Promise<LicenseStatus> {
 	const settings = await getOrCreateLicenseSettings(env);
 	const licenseKeyHash = licenseKey ? await hashLicenseKey(licenseKey) : null;
@@ -91,7 +92,7 @@ async function updateLicenseFromPaymug(
 	// Installs activated before Business existed stored "team" for the product that is now Business,
 	// so a stored Team plan is checked against both products. The one Paymug accepts wins.
 	const candidates: Exclude<LicensePlan, "community">[] = action === "activate"
-		? requestedPlan ? [requestedPlan] : ["pro", "team", "business"]
+		? requestedPlan ? [requestedPlan] : [...new Set([...(preferredPlan ? [preferredPlan] : []), "pro", "team", "business"] as const)]
 		: storedPlan === "team" ? ["team", "business"] : [storedPlan!];
 	let expectedPlan = candidates[0];
 	let result: PaymugLicenseResponse | undefined;
@@ -180,8 +181,9 @@ export function activateLicense(
 	licenseKey: string,
 	instanceUrl: string,
 	plan?: Exclude<LicensePlan, "community">,
+	preferredPlan?: Exclude<LicensePlan, "community">,
 ) {
-	return updateLicenseFromPaymug(env, "activate", licenseKey, instanceUrl, plan);
+	return updateLicenseFromPaymug(env, "activate", licenseKey, instanceUrl, plan, preferredPlan);
 }
 
 export function validateLicense(env: CloudflareEnv, licenseKey: string, instanceUrl: string) {
