@@ -17,7 +17,6 @@ export async function POST(request: Request) {
 
 	try {
 		const { licenseKey, plan } = await parseLicenseKeyRequest(request);
-		if (!plan) return NextResponse.json({ error: "Choose Pro or Team" }, { status: 400 });
 		const license = await activateLicense(env, licenseKey, getLicenseInstanceUrl(request), plan);
 		const actor = await getCurrentUser(env, request);
 		await recordActivity(env, { type: "workspace.settings_changed", actorUserId: actor?.id, metadata: { names: ["license"] }, request });

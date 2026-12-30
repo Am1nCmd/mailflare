@@ -5,7 +5,7 @@ import type { LicensePlan } from "./types";
 import { authFetch } from "@/lib/auth/client";
 import { formatUserDate } from "@/lib/time/utils";
 import { LICENSE_STATUS_CHANGED_EVENT } from "@/lib/licenses/constants";
-import type { ActivatableLicensePlan, LicenseAction, LicenseResponse } from "./types";
+import type { LicenseAction, LicenseResponse } from "./types";
 
 export const LICENSE_PLANS: LicensePlan[] = [
 	{
@@ -52,12 +52,11 @@ export async function loadLicenseStatus(): Promise<NonNullable<LicenseResponse["
 export async function runLicenseAction(
 	action: LicenseAction,
 	licenseKey: string,
-	plan?: ActivatableLicensePlan,
 ): Promise<NonNullable<LicenseResponse["license"]>> {
 	const response = await authFetch(`/api/licenses/${action}`, {
 		method: "POST",
 		headers: { "Content-Type": "application/json" },
-		body: JSON.stringify({ licenseKey, ...(plan ? { plan } : {}) }),
+		body: JSON.stringify({ licenseKey }),
 	});
 	const data = (await response.json()) as LicenseResponse;
 	if (!response.ok || !data.license) throw new Error(data.error ?? defaultTranslator("licenses.requestFailed"));
